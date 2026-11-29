@@ -16,11 +16,16 @@ flowchart LR
     HLS --> HTTP[HTTP 播放端]
 ```
 
-`rtmp/core` 负责握手、chunk 重组、控制消息和连接读写；`rtmp/stream.go` 管理流和分发；`packet` 定义媒体包与边界，`container` 做 FLV/TS 封装，`hls` 与 `record` 管理各自生命周期。
+各包职责划分：
+- `rtmp/core`：RTMP 握手、chunk 重组、控制消息与连接读写。
+- `rtmp/stream.go`：单路流的生命周期管理与分发。
+- `packet`：媒体包定义与关键帧/序列头边界识别。
+- `container`：FLV / MPEG-TS 复用与解复用。
+- `hls` / `record`：HLS 内存切片窗口与录制落盘。
 
-新观众需要编码头和可解码的 GOP 起点，不能只接收任意位置的后续帧。`gop` 保存启动数据；每个消费者通过 `core.Funnel` 独立排队并调整自身时间轴。队列满时返回饱和错误，分发侧淘汰该消费者，限制积压并隔离慢消费者；录制与播放使用独立消费队列。
+播放器刚接入时必须先拿到 SPS/PPS、AudioSpecificConfig 以及一个关键帧起点才能起播，因此流内通过 `gop` 缓存序列头和最近 GOP。每个观众、HLS 和录制实例都挂在各自的 `core.Funnel` 队列后面，独立维护时间轴基准（`Baseline`）。某个输出端消费过慢导致队列写满时，分发循环直接淘汰该消费者，避免拖垮同流其他观众和推流端。
 
-## 两台服务器之间按需拉流
+## 跨节点按需回源
 
 ```mermaid
 sequenceDiagram
@@ -39,15 +44,15 @@ sequenceDiagram
     B-->>V: RTMP / HTTP-FLV / HLS
 ```
 
-Redis 是可选的发现路径；已知上游地址时可配置静态拉流，也可通过管理接口启动动态 relay。源节点需要已有可用媒体。
+边缘节点有观众请求但本机无流时，才查 Redis 定位源站并回源拉流，省去全量频道镜像的带宽。同一节点并发收到多路同流拉流请求时，复用同一条回源连接（入口见 [`rtmp/origin.go`](../rtmp/origin.go)、[`config/finder.go`](../config/finder.go)）。
 
-按需回源避免为每个边缘节点持续镜像全部频道；同一节点并发请求同一流时复用回源连接。回源带宽取决于活跃频道及其码率；发现记录用于定位源节点，不提供分布式写入互斥。
+除 Redis 自动发现外，已知上游地址时也可直接配静态拉流，或通过管理接口按需启停动态 relay（[`rtmp/core/dynamic.go`](../rtmp/core/dynamic.go)）。需要注意：
+- Redis 注册地址必须能被集群内其他节点直接路由访问；
+- Redis 仅负责路由发现，不提供跨节点推流互斥。
 
-实现入口：[`rtmp/origin.go`](../rtmp/origin.go)、[`config/finder.go`](../config/finder.go)、[`rtmp/core/dynamic.go`](../rtmp/core/dynamic.go)。发现使用 Redis TTL、通知及轮询，注册地址必须能被其他节点访问。
+双进程实测链路见 [`scripts/e2e/relay.go`](../scripts/e2e/relay.go) 和 `origin` 场景，覆盖推流到节点 A、节点 B 拉流、三种协议播放、动态 relay 启停及录制输出。
 
-真实双进程测试见 [`scripts/e2e/relay.go`](../scripts/e2e/relay.go)：先向 A 推流，再启动 B 的拉流；验证三种播放协议、动态 relay 启停、静态推送目标恢复及录制输出。`origin` 场景覆盖按需回源路径。
-
-## 配置切换与录制收尾
+## 配置热切换与录制收尾
 
 ```mermaid
 flowchart LR
@@ -60,15 +65,18 @@ flowchart LR
     Detached --> Finalize[有界异步完成与错误报告]
 ```
 
-配置先验证后提交；监听地址变更需要重启服务。HLS 与录制在视频关键帧边界应用相关变化，以免在半个 GOP 中间切换封装参数。组件状态由 `internal/appstate` 报告，可据此查看各组件是否已应用当前配置。
+配置重载先做全量校验，失败直接回滚并保持旧配置生效；RTMP/HTTP 监听地址变更需要重启进程。
 
-录制把当前写入与旧片段完成分开，限制同时完成任务数量，存储检查也使用有界调度；以减少存储延迟对媒体处理的影响；录制恢复依赖有效数据和 checkpoint。
+HLS 和录制的配置变更不会在半个 GOP 中间强切，而是等到下一个视频关键帧到来时才切换封装参数和输出目标。可以通过 `internal/appstate` 查看每路流当前是 `waiting_keyframe` 还是已生效。
 
-HLS 的 m3u8 与播放切片由内存窗口服务；本地录制输出 TS/FLV 文件，**不会自动生成录制回放 m3u8**。生命周期 HTTP 回调为异步尽力交付，不是持久消息队列。
+录制切片或停流时，旧片段的文件关闭 / 对象存储分片合并交由后台有界并发池异步收尾，避免磁盘或云存储抖动卡住实时流。业务边界需要注意：
+- HLS 的 `.m3u8` 和 `.ts` 由内存窗口提供；本地录制只落盘 FLV/TS 文件，**不自动生成点播回放用的 m3u8**；
+- 生命周期 HTTP 回调是异步尽力投递，不带持久化重试队列；
+- 录制断点续录依赖已落盘的媒体数据与 checkpoint 完整有效。
 
-## RTMP 连接的读写协程
+## RTMP 播放连接的读写分离
 
-RTMP 播放连接虽然持续向观众发送媒体，仍需要读取对端控制消息和连接关闭事件。`NewWriter` 启动独立的 `connRead` 协程，`Funnel.processor` 则消费媒体队列并写出；读取退出时关闭连接并中止消费队列，避免留下只写不读的孤立任务。
+RTMP 播放连接虽然以服务端下行发流为主，但仍要持续收客户端发来的控制消息（ACK、SetBufferLen、deleteStream 等）并及时感知断连。[`NewWriter`](../rtmp/core/conn_io.go) 会为每个播放连接单独起一个 `connRead` 协程负责读循环，`Funnel.processor` 负责从队列取包写出。读循环一旦遇到断连或错误，会关闭底层连接并中止 `Funnel`，确保写协程及时退出。
 
 ```mermaid
 flowchart LR
@@ -82,12 +90,6 @@ flowchart LR
     Close --> Worker
 ```
 
-[`NewReadWriter`](../rtmp/core/io_base.go) 为读写方向分别创建 `bufio.Reader` 和 `bufio.Writer`；[`Conn.Write`](../rtmp/core/message_conn.go) 使用写锁保护完整 chunk 写入，避免媒体和控制响应交叉破坏协议。控制响应与媒体发送共用连接写锁。
+[`NewReadWriter`](../rtmp/core/io_base.go) 为读写方向各自配了独立的 `bufio.Reader` / `bufio.Writer`。[`Conn.Write`](../rtmp/core/message_conn.go) 用写锁保证单条 chunk 原子写出，防止媒体帧和控制响应字节交错。
 
-网络读取、媒体分发和消费者输出分别执行，通过有界队列衔接；持续慢速的消费者在队列满后被淘汰。各消费者接收同一流的媒体广播。关于流水线与取消的通用实现，可参考 Go 官方的 [Pipelines and cancellation](https://go.dev/blog/pipelines)。
-
-协议响应可能等待连接写锁，写入耗时还受操作系统发送缓冲和对端速度影响。
-
-例如一个观众停止接收数据时，它的写协程可能阻塞，但流分发仍可向其他消费者入队；该观众的队列积满后将被淘汰。独立读循环则负责接收控制消息，并在发现断连后关闭连接。
-
-验证依据见 [慢消费者隔离与断连回收记录](io-isolation.md)，其中记录了测试条件、原始数据和适用范围。
+当某个观众网络卡死、对端不再收包时，它的写协程会阻塞在 socket 发送上，但其队列满后会被分发循环淘汰，同流其他观众不受影响；独立读循环在收到对端关闭后会立刻触发连接回收。实测数据见 [慢消费者隔离实测](io-isolation.md)。
