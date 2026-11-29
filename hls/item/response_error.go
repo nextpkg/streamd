@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"net"
+	"net/http"
 	"syscall"
 
 	"github.com/nextpkg/streamd/internal/logging"
@@ -14,6 +15,9 @@ func clientDisconnected(err error) bool {
 }
 
 func logResponseError(err error) {
+	if errors.Is(err, http.ErrBodyNotAllowed) {
+		return
+	}
 	if clientDisconnected(err) {
 		logging.Debug("HLS client disconnected: ", err)
 		return

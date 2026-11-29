@@ -111,7 +111,12 @@ func (cfg *Config) process() {
 		}
 	}
 	if cfg.failure() == nil && cfg.complete {
-		cfg.fail(cfg.custom.Complete())
+		if len(cfg.pending) != 0 {
+			cfg.fail(cfg.custom.Upload(cfg.pending))
+		}
+		if cfg.failure() == nil {
+			cfg.fail(cfg.custom.Complete())
+		}
 	} else if cfg.failure() == nil {
 		if saved, ok := cfg.custom.(mediaResumable); ok {
 			cfg.fail(saved.SuspendMedia(cfg.pending, cfg.media))
@@ -191,9 +196,7 @@ func (cfg *Config) Close(complete, block bool) error {
 	if !cfg.closed {
 		cfg.closed = true
 		if cfg.opened {
-			if len(cfg.buf) != 0 && complete {
-				_ = cfg.enqueue(cfg.buf)
-			} else if !complete {
+			if len(cfg.buf) != 0 {
 				cfg.pending = cfg.buf
 			}
 			cfg.buf = nil

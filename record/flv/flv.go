@@ -54,7 +54,7 @@ func (s *Stream) Write(p *packet.Packet) error {
 	if !s.unpack(p) {
 		return nil
 	}
-	if !s.prepare(false) {
+	if !s.prepare(false, p.Baseline) {
 		return nil
 	}
 
@@ -68,18 +68,21 @@ func (s *Stream) Write(p *packet.Packet) error {
 
 		// 切割FLV，从关键帧开始切文件(含序列头)
 		if s.store.CanSplit() {
-			if !s.prepare(true) {
+			if !s.prepare(true, p.Baseline) {
 				return nil
 			}
-			s.cache.splitPTS = p.Baseline
-			s.store.UpdateTime(p.Baseline)
 		} else {
 			s.flv.Reset()
 		}
 	}
 
+	var delta uint32
+	if p.Baseline >= s.cache.splitPTS {
+		delta = p.Baseline - s.cache.splitPTS
+	}
+
 	// 复用开头含有关键帧的数据，将中间数据放在变量中, 一次性再写入文件中可以减少系统调用次数
-	err := s.mixer.Mux(p, p.Baseline-s.cache.splitPTS+s.resumeOffset)
+	err := s.mixer.Mux(p, delta+s.resumeOffset)
 	if err != nil {
 		logging.Error(err)
 	}
@@ -140,7 +143,7 @@ func (s *Stream) unpack(p *packet.Packet) bool {
 }
 
 // 打开文件并且初始化FLV头
-func (s *Stream) prepare(canSplit bool) bool {
+func (s *Stream) prepare(canSplit bool, baseline uint32) bool {
 	if s.store.IsOpened() {
 		if !canSplit {
 			return true
@@ -186,6 +189,8 @@ func (s *Stream) prepare(canSplit bool) bool {
 		return false
 	}
 
+	s.cache.splitPTS = baseline
+	s.store.UpdateTime(baseline)
 	return true
 }
 

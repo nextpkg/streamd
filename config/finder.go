@@ -63,10 +63,10 @@ func (finder *Finder) check() error {
 		if _, err := discoveryAuthority(finder.HTTPAdvice); err != nil {
 			return err
 		}
-		if finder.Advice != "" {
-			if _, err := discoveryAuthority(finder.Advice); err != nil {
-				return err
-			}
+	}
+	if finder.Advice != "" {
+		if _, err := discoveryAuthority(finder.Advice); err != nil {
+			return err
 		}
 	}
 	if finder.Interval <= 0 || finder.Expire <= finder.Interval {

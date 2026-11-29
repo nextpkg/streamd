@@ -130,69 +130,104 @@ func (s *ConnServer) handleCreateStream(args []interface{}) error {
 	return nil
 }
 
-func (s *ConnServer) connectCommandMsg(v interface{}) {
+func (s *ConnServer) connectCommandMsg(v interface{}) error {
 
-	property := v.(amf.Object)
+	property, ok := v.(amf.Object)
+	if !ok {
+		return errors.New("invalid connect command object")
+	}
 
 	// 客户端连接到服务器上的应用实例名称
-	app, ok := property["app"]
-	if ok {
-		s.connect.App = app.(string)
+	if app, ok := property["app"]; ok {
+		str, ok := app.(string)
+		if !ok {
+			return errors.New("invalid connect app property")
+		}
+		s.connect.App = str
 	}
 
 	// Flash 播放器版本
-	flashVer, ok := property["flashVer"]
-	if ok {
-		s.connect.FlashVer = flashVer.(string)
+	if flashVer, ok := property["flashVer"]; ok {
+		str, ok := flashVer.(string)
+		if !ok {
+			return errors.New("invalid connect flashVer property")
+		}
+		s.connect.FlashVer = str
 	}
 
 	// 当前连接的 SWF 源文件地址
-	swfURL, ok := property["swfUrl"]
-	if ok {
-		s.connect.SwfURL = swfURL.(string)
+	if swfURL, ok := property["swfUrl"]; ok {
+		str, ok := swfURL.(string)
+		if !ok {
+			return errors.New("invalid connect swfUrl property")
+		}
+		s.connect.SwfURL = str
 	}
 
 	// 服务端的地址
-	tcURL, ok := property["tcUrl"]
-	if ok {
-		s.connect.TcURL = tcURL.(string)
+	if tcURL, ok := property["tcUrl"]; ok {
+		str, ok := tcURL.(string)
+		if !ok {
+			return errors.New("invalid connect tcUrl property")
+		}
+		s.connect.TcURL = str
 	}
 
 	// 如果使用代理设置为 True
-	fpad, ok := property["fpad"]
-	if ok {
-		s.connect.FPad = fpad.(bool)
+	if fpad, ok := property["fpad"]; ok {
+		val, ok := fpad.(bool)
+		if !ok {
+			return errors.New("invalid connect fpad property")
+		}
+		s.connect.FPad = val
 	}
 
 	// 表明客户端支持的音频编码
-	audioCodecs, ok := property["audioCodecs"]
-	if ok {
-		s.connect.AudioCodecs = int(audioCodecs.(float64))
+	if audioCodecs, ok := property["audioCodecs"]; ok {
+		val, ok := audioCodecs.(float64)
+		if !ok {
+			return errors.New("invalid connect audioCodecs property")
+		}
+		s.connect.AudioCodecs = int(val)
 	}
 
 	// 表明客户端支持的视频频编码
-	videoCodecs, ok := property["videoCodecs"]
-	if ok {
-		s.connect.VideoCodecs = int(videoCodecs.(float64))
+	if videoCodecs, ok := property["videoCodecs"]; ok {
+		val, ok := videoCodecs.(float64)
+		if !ok {
+			return errors.New("invalid connect videoCodecs property")
+		}
+		s.connect.VideoCodecs = int(val)
 	}
 
 	// 表明支持的特殊的视频函数
-	videoFunction, ok := property["videoFunction"]
-	if ok {
-		s.connect.VideoFunction = int(videoFunction.(float64))
+	if videoFunction, ok := property["videoFunction"]; ok {
+		val, ok := videoFunction.(float64)
+		if !ok {
+			return errors.New("invalid connect videoFunction property")
+		}
+		s.connect.VideoFunction = int(val)
 	}
 
 	// 加载 SWF 文件的网页地址
-	pageURL, ok := property["pageUrl"]
-	if ok {
-		s.connect.PageURL = pageURL.(string)
+	if pageURL, ok := property["pageUrl"]; ok {
+		str, ok := pageURL.(string)
+		if !ok {
+			return errors.New("invalid connect pageUrl property")
+		}
+		s.connect.PageURL = str
 	}
 
 	// AMF 编码方法
-	objectEncoding, ok := property["objectEncoding"]
-	if ok {
-		s.connect.ObjectEncoding = int(objectEncoding.(float64))
+	if objectEncoding, ok := property["objectEncoding"]; ok {
+		val, ok := objectEncoding.(float64)
+		if !ok {
+			return errors.New("invalid connect objectEncoding property")
+		}
+		s.connect.ObjectEncoding = int(val)
 	}
+
+	return nil
 }
 
 // 解析客户端发过来的connect指令
@@ -216,7 +251,9 @@ func (s *ConnServer) handleConnect(args []interface{}) error {
 			// 命令对象
 			if k == 1 {
 
-				s.connectCommandMsg(v)
+				if err := s.connectCommandMsg(v); err != nil {
+					return err
+				}
 				continue
 			}
 

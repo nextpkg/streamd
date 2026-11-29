@@ -29,8 +29,8 @@ func (p *Parser) Parse(src []byte) error {
 		return errors.New("incomplete mp3 data, len(src)<3")
 	}
 
-	// 提取出采样率
-	index := (src[2] >> 1) & 0x3
+	// 提取出采样率（bits 3..2）
+	index := (src[2] >> 2) & 0x3
 	if int(index) < len(mp3Rates) {
 		p.samplingFrequency = mp3Rates[index]
 		return nil

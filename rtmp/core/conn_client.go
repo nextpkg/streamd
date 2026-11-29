@@ -323,7 +323,10 @@ func (c *ConnClient) intCmd(k int, v interface{}) error {
 }
 
 func (c *ConnClient) objCmd(v interface{}) error {
-	property := v.(amf.Object)
+	property, ok := v.(amf.Object)
+	if !ok {
+		return ErrRspFailed
+	}
 
 	switch c.current {
 	case Connect:
@@ -336,8 +339,8 @@ func (c *ConnClient) objCmd(v interface{}) error {
 		// event
 		code, ok := property["code"]
 		if ok {
-			str := code.(string)
-			if str != codeConnectSuccess {
+			str, ok := code.(string)
+			if !ok || str != codeConnectSuccess {
 				return ErrRspFailed
 			}
 
@@ -353,9 +356,12 @@ func (c *ConnClient) objCmd(v interface{}) error {
 			return ErrRspFailed
 		}
 
-		str := code.(string)
+		str, ok := code.(string)
+		if !ok {
+			return ErrRspFailed
+		}
 		if str != codePublishStart {
-			return fmt.Errorf("server return publish code='%s'", code.(string))
+			return fmt.Errorf("server return publish code='%s'", str)
 		}
 	}
 

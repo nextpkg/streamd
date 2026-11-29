@@ -6,13 +6,14 @@ import (
 )
 
 func (server *ConnServer) FinishPlayback() error {
-	if server.method != "play" {
+	method, streamID := server.playbackState()
+	if method != "play" {
 		return nil
 	}
-	if err := server.conn.SetEOF(server.streamID); err != nil {
+	if err := server.conn.SetEOF(streamID); err != nil {
 		return err
 	}
-	return server.sendCmdMsg(3, server.streamID, onStatus, 0, nil, amf.Object{
+	return server.sendCmdMsg(3, streamID, onStatus, 0, nil, amf.Object{
 		"level": levelStatus, "code": "NetStream.Play.Stop", "description": "Stopped playing stream.",
 	})
 }
@@ -85,7 +86,7 @@ func (s *ConnServer) rspConnect(cs *ChunkStream) error {
 		return err
 	}
 
-	c = s.conn.NewSetPeerBandwidth(s.conn.remoteChunkSize)
+	c = s.conn.NewSetPeerBandwidth(s.conn.windowAckSize)
 	if err := s.conn.Write(c); err != nil {
 		return err
 	}

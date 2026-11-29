@@ -115,10 +115,11 @@ func NewManager(ctx context.Context, filename string) (*Manager, error) {
 	if err != nil {
 		return nil, err
 	}
-	absolute, err = filepath.EvalSymlinks(absolute)
+	dir, err := filepath.EvalSymlinks(filepath.Dir(absolute))
 	if err != nil {
 		return nil, err
 	}
+	absolute = filepath.Join(dir, filepath.Base(absolute))
 	manager := &Manager{ctx: ctx, path: absolute, watchReady: make(chan struct{})}
 	if err := manager.Reload(); err != nil {
 		return nil, err
@@ -224,7 +225,15 @@ func (manager *Manager) Watch(ctx context.Context) error {
 			if !ok {
 				return errors.New("configuration watcher closed")
 			}
-			if filepath.Clean(event.Name) == manager.path && event.Op&(fsnotify.Create|fsnotify.Write|fsnotify.Rename) != 0 {
+			cleanName := filepath.Clean(event.Name)
+			isTarget := cleanName == manager.path && event.Op&(fsnotify.Create|fsnotify.Write|fsnotify.Rename|fsnotify.Remove) != 0
+			isSymlinkDirEvent := false
+			if !isTarget && event.Op&(fsnotify.Create|fsnotify.Rename|fsnotify.Remove) != 0 {
+				if info, statErr := os.Lstat(manager.path); statErr == nil && info.Mode()&os.ModeSymlink != 0 {
+					isSymlinkDirEvent = true
+				}
+			}
+			if isTarget || isSymlinkDirEvent {
 				timer.Reset(100 * time.Millisecond)
 				debounce = timer.C
 			}

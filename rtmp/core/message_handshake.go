@@ -229,8 +229,11 @@ func getDigest(c1s1 []byte, clientKey []byte, serverKey []byte) ([]byte, error) 
 	if digestDataPos == -1 {
 
 		digestDataPos, err = findDigestPos(c1s1, clientKey, 8)
-		if digestDataPos == -1 {
+		if err != nil {
 			return nil, errutil.Wrap(err, "schema1 find digest data position failed")
+		}
+		if digestDataPos == -1 {
+			return nil, errutil.New("schema1 find digest data position failed")
 		}
 	}
 

@@ -121,10 +121,8 @@ func (tag *Tag) parseVideoHeader(b []byte) (int, error) {
 		// [2] H264包类型
 		tag.media.avcType = b[1]
 
-		// [3:5] 时间戳
-		for i := 2; i < 5; i++ {
-			tag.media.compositionTime = tag.media.compositionTime<<8 + int32(b[i])
-		}
+		// [3:5] 时间戳（SI24 有符号 24 位整数）
+		tag.media.compositionTime = (int32(b[2])<<24 | int32(b[3])<<16 | int32(b[4])<<8) >> 8
 		n += 4
 	}
 

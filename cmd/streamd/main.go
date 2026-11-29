@@ -95,8 +95,12 @@ func run(ctx context.Context, filename string) error {
 		}
 	}
 	failures := make(chan error, 2)
+	watchDone := make(chan struct{})
 	go func() { failures <- server.ListenAndServe() }()
-	go func() { failures <- manager.Watch(ctx) }()
+	go func() {
+		defer close(watchDone)
+		failures <- manager.Watch(ctx)
+	}()
 	reload := make(chan os.Signal, 1)
 	signal.Notify(reload, syscall.SIGHUP)
 	defer signal.Stop(reload)
@@ -117,6 +121,8 @@ running:
 			}
 		}
 	}
+	cancel()
+	<-watchDone
 	_ = listener.Close()
 	router.Close()
 	streams.Close()
@@ -124,7 +130,6 @@ running:
 	hlsServer.Close()
 	recorder.Close()
 	httpx.CloseCallbacks()
-	cancel()
 	shutdown, done := context.WithTimeout(context.Background(), 10*time.Second)
 	defer done()
 	if failure := server.Shutdown(shutdown); failure != nil {

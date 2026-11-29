@@ -72,6 +72,9 @@ func (writer *responseWriter) Write(body []byte) (int, error) {
 			}
 		}
 		if err != nil {
+			if errors.Is(err, http.ErrBodyNotAllowed) {
+				return written, err
+			}
 			writer.abort()
 			return written, err
 		}

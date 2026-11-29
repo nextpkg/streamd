@@ -30,6 +30,9 @@ func (c *Cache) WriteVideo(p *packet.Packet) error {
 		c.VideoSeqHdr.Write(p)
 		return nil
 	}
+	if vh.IsEndOfSeq() {
+		return nil
+	}
 
 	// 缓存视频数据包(不会包含序列头)
 	if vh.IsKeyFrame() || vh.IsInterFrame() {

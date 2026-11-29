@@ -1,6 +1,7 @@
 package config
 
 import (
+	"net/url"
 	"strings"
 
 	"github.com/nextpkg/streamd/base"
@@ -57,6 +58,15 @@ func (a *App) StaticRtmp(host string, instance string) string {
 	return "rtmp://" + strings.Join([]string{host, a.AppName, instance}, "/")
 }
 
+func joinRTMPInstance(baseURL, instance string) string {
+	parsed, err := url.Parse(baseURL)
+	if err != nil {
+		return strings.TrimRight(baseURL, "/") + "/" + instance
+	}
+	parsed.Path = strings.TrimRight(parsed.Path, "/") + "/" + instance
+	return parsed.String()
+}
+
 // StaticPushList 静态推送列表(rtmp://ip:port/instance)
 func (a *App) StaticPushList(instance string) []string {
 	urls := a.StaticPush
@@ -67,8 +77,7 @@ func (a *App) StaticPushList(instance string) []string {
 	pushList := make([]string, len(urls))
 
 	for i, u := range urls {
-		pushURL := u + "/" + instance
-		pushList[i] = pushURL
+		pushList[i] = joinRTMPInstance(u, instance)
 	}
 
 	return pushList
@@ -84,8 +93,7 @@ func (a *App) StaticPullList(instance string) []string {
 	pullList := make([]string, len(urls))
 
 	for i, u := range urls {
-		pullURL := u + "/" + instance
-		pullList[i] = pullURL
+		pullList[i] = joinRTMPInstance(u, instance)
 	}
 
 	return pullList

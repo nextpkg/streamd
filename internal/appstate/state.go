@@ -68,8 +68,14 @@ func updateApplication(component, stream, owner string, revision uint64, state s
 
 func Forget(component, stream, owner string) {
 	key := component + ":" + stream
-	if value, ok := applications.Load(key); ok && value.(Status).owner == owner {
-		applications.CompareAndDelete(key, value)
+	for {
+		value, ok := applications.Load(key)
+		if !ok || value.(Status).owner != owner {
+			return
+		}
+		if applications.CompareAndDelete(key, value) {
+			return
+		}
 	}
 }
 

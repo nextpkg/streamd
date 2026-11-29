@@ -3,6 +3,7 @@ package table
 import (
 	"bytes"
 	"encoding/binary"
+	"errors"
 )
 
 // Descriptor 描述表
@@ -24,6 +25,9 @@ func (d *Descriptor) GetBuffer() *bytes.Buffer {
 
 // Service 写入服务描述符；serviceType 为服务类型，后接提供方和服务名称。
 func (d *Descriptor) Service(serviceType byte, serviceProviderName string, serviceName string) error {
+	if len(serviceProviderName) > 255 || len(serviceName) > 255 || len(serviceProviderName)+len(serviceName)+3 > 255 {
+		return errors.New("service descriptor exceeds maximum length")
+	}
 	serviceProviderNameLen := byte(len(serviceProviderName))
 
 	serviceNameLen := byte(len(serviceName))

@@ -61,7 +61,11 @@ func (c *CodecParser) Parse(p *packet.Packet, w io.Writer) error {
 				c.mp3 = mp3.NewParser()
 			}
 
-			return c.mp3.Parse(p.Media)
+			if err := c.mp3.Parse(p.Media); err != nil {
+				return err
+			}
+			_, err := w.Write(p.Media)
+			return err
 		}
 
 		// 默认返回错误
