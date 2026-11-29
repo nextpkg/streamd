@@ -36,7 +36,7 @@ func (s *ConnServer) connectMsg(cs *ChunkStream, cmd []interface{}) error {
 		return errutil.Wrap(err, "response connect command failed")
 	}
 
-	s.method = Connect
+	s.setMethod(Connect)
 	return nil
 }
 
@@ -58,7 +58,7 @@ func (s *ConnServer) createStreamMsg(cs *ChunkStream, cmd []interface{}) error {
 		return errutil.Wrap(err, "response createStream command failed")
 	}
 
-	s.method = CreateStream
+	s.setMethod(CreateStream)
 	return nil
 }
 
@@ -85,7 +85,7 @@ func (s *ConnServer) publishMsg(cs *ChunkStream, cmd []interface{}) error {
 	}
 
 	s.done = true
-	s.method = Publish
+	s.setMethod(Publish)
 
 	return nil
 }
@@ -114,7 +114,7 @@ func (s *ConnServer) playMsg(cs *ChunkStream, cmd []interface{}) error {
 	}
 
 	s.done = true
-	s.method = Play
+	s.setMethod(Play)
 
 	return nil
 }
@@ -136,7 +136,7 @@ func (s *ConnServer) getStreamLengthMsg(cs *ChunkStream, cmd []interface{}) erro
 		return errutil.Wrap(err, "response getStreamLength command failed")
 	}
 
-	s.method = GetStreamLength
+	s.setMethod(GetStreamLength)
 
 	return nil
 }
@@ -147,13 +147,12 @@ func (s *ConnServer) deleteStreamMsg(cmd []interface{}) error {
 		return errutil.New("incomplete deleteStream command")
 	}
 
-	err := s.handleDeleteStream(cmd[4:])
+	err := s.handleDeleteStream(cmd[1:])
 	if err != nil {
 		return errutil.Wrap(err, "parse deleteStream command failed")
 	}
 
-	s.streamID = 0
-	s.method = DeleteStream
+	s.setStreamState(DeleteStream, 0)
 
 	return nil
 }
@@ -171,7 +170,7 @@ func (s *ConnServer) fcUnPublishMsg(cmd []interface{}) error {
 
 	// 清空发布信息，并记录 FCUnpublish 状态。
 	s.publish = base.PublishInfo{}
-	s.method = FCUnpublish
+	s.setMethod(FCUnpublish)
 
 	return nil
 }
@@ -227,12 +226,12 @@ func (s *ConnServer) handleCommandMsg(cs *ChunkStream) error {
 	case ReleaseStream:
 
 		s.transactionID = 0
-		s.method = ReleaseStream
+		s.setMethod(ReleaseStream)
 		return nil
 	case FcPublish:
 
 		s.publish = base.PublishInfo{}
-		s.method = FcPublish
+		s.setMethod(FcPublish)
 		return nil
 	case GetStreamLength:
 

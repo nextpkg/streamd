@@ -2,12 +2,15 @@
 package core
 
 import (
+	"sync"
+
 	"github.com/nextpkg/streamd/base"
 	"github.com/nextpkg/streamd/internal/errutil"
 )
 
 // ConnServer RTMP服务端
 type ConnServer struct {
+	stateMu       sync.RWMutex
 	done          bool   // 标志是否完成指令消息读取的流程
 	method        string // 控制指令, "play", "publish"等
 	duration      int    // getStreamLength 响应值，当前固定为零
@@ -49,7 +52,28 @@ func (s *ConnServer) GetConnect() *base.ConnectInfo {
 
 // Method RTMP控制指令
 func (s *ConnServer) Method() string {
+	s.stateMu.RLock()
+	defer s.stateMu.RUnlock()
 	return s.method
+}
+
+func (s *ConnServer) setMethod(method string) {
+	s.stateMu.Lock()
+	s.method = method
+	s.stateMu.Unlock()
+}
+
+func (s *ConnServer) setStreamState(method string, streamID uint32) {
+	s.stateMu.Lock()
+	s.streamID = streamID
+	s.method = method
+	s.stateMu.Unlock()
+}
+
+func (s *ConnServer) playbackState() (string, uint32) {
+	s.stateMu.RLock()
+	defer s.stateMu.RUnlock()
+	return s.method, s.streamID
 }
 
 // ===================================

@@ -27,13 +27,19 @@ type TsItem struct {
 // NewTsItem 复制 TS 数据并创建播放列表项
 func NewTsItem(name string, duration, sequence int64, data []byte) *TsItem {
 	parsed, _ := url.Parse(name)
+	signed := parsed != nil && parsed.Query().Get("token") != ""
+	return NewSignedTsItem(name, duration, sequence, data, signed)
+}
+
+// NewSignedTsItem 复制 TS 数据并显式指定签名要求，避免流名中的特殊字符干扰 URI 解析。
+func NewSignedTsItem(name string, duration, sequence int64, data []byte, signed bool) *TsItem {
 	item := &TsItem{
 		name:     name,
 		sequence: sequence,
 		duration: duration,
 		data:     make([]byte, len(data)),
+		signed:   signed,
 	}
-	item.signed = parsed != nil && parsed.Query().Get("token") != ""
 
 	copy(item.data, data)
 	return item
@@ -69,6 +75,7 @@ type TsItemCache struct {
 	ready             atomic.Bool
 	retired           map[string]retiredItem
 	nextDiscontinuity bool
+	discontinuitySeq  int64
 	sync.Mutex
 }
 
@@ -111,6 +118,7 @@ func (t *TsItemCache) generateM3u8() ([]byte, time.Duration) {
 
 	t.Lock()
 	playlistLength := t.playlistLength
+	discontinuitySeq := t.discontinuitySeq
 	for e := t.tsIndex.Front(); e != nil; e = e.Next() {
 		if value, ok := t.tsStore.Load(e.Value); ok {
 			data = append(data, value.(*TsItem))
@@ -152,11 +160,15 @@ func (t *TsItemCache) generateM3u8() ([]byte, time.Duration) {
 	targetDuration := (maxDuration + 999) / 1000
 
 	// 填充M3U8的值, 并返回M3U8播放列表
+	discontinuityHeader := ""
+	if discontinuitySeq > 0 {
+		discontinuityHeader = fmt.Sprintf("#EXT-X-DISCONTINUITY-SEQUENCE:%d\n", discontinuitySeq)
+	}
 	_, err := fmt.Fprintf(m3u8Data, `#EXTM3U
 #EXT-X-VERSION:3
 #EXT-X-TARGETDURATION:%d
 #EXT-X-MEDIA-SEQUENCE:%d
-%s`, targetDuration, firstSlice, m3u8Body.String())
+%s%s`, targetDuration, firstSlice, discontinuityHeader, m3u8Body.String())
 	if err != nil {
 		logging.Error(err)
 	}
@@ -221,6 +233,9 @@ func (t *TsItemCache) trimLocked(now time.Time, previousLength int64) {
 		t.tsIndex.Remove(front)
 		if value, ok := t.tsStore.LoadAndDelete(sequence); ok {
 			item := value.(*TsItem)
+			if item.discontinuity {
+				t.discontinuitySeq++
+			}
 			retention := max(t.Duration(), time.Duration(item.duration*previousLength)*time.Millisecond) + time.Duration(item.duration)*time.Millisecond
 			t.retired[sequence] = retiredItem{item: item, expires: now.Add(retention)}
 		}

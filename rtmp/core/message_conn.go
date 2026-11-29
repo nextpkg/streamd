@@ -160,9 +160,11 @@ func (c *Conn) getIntactChunk() (*ChunkStream, error) {
 	var counter uint32
 
 	// 释放上一条消息的载荷引用
-	ncs, ok := c.chunks[c.csID]
-	if ok {
-		ncs.data = nil
+	if c.csID != 0 {
+		if ncs, ok := c.chunks[c.csID]; ok && ncs.got {
+			ncs.data = nil
+		}
+		c.csID = 0
 	}
 
 	for {
@@ -181,9 +183,23 @@ func (c *Conn) getIntactChunk() (*ChunkStream, error) {
 		// chunk basic header
 		format := basicHeader >> 6 /* [0,3] */
 		csID := basicHeader & 0x3f /* [0,63] */
+		switch csID {
+		case 0:
+			id, err := c.rw.ReadUintLE(1)
+			if err != nil {
+				return nil, err
+			}
+			csID = id + 64
+		case 1:
+			id, err := c.rw.ReadUintLE(2)
+			if err != nil {
+				return nil, err
+			}
+			csID = id + 64
+		}
 
-		// 按 basic header 的 CSID 字段保存分块重组状态。
-		ncs, ok = c.chunks[csID]
+		// 按完整 CSID 保存分块重组状态。
+		ncs, ok := c.chunks[csID]
 		if !ok {
 			ncs = &ChunkStream{
 				csid: csID,
@@ -205,6 +221,7 @@ func (c *Conn) getIntactChunk() (*ChunkStream, error) {
 
 		// 整条消息重组完成
 		if ncs.intact() {
+			c.csID = csID
 			return ncs, nil
 		}
 
@@ -214,6 +231,10 @@ func (c *Conn) getIntactChunk() (*ChunkStream, error) {
 }
 
 func (c *Conn) setChunkSize(cs *ChunkStream) {
+	if len(cs.data) < 4 {
+		logging.Errorf("incomplete setChunkSize message, length=%d", len(cs.data))
+		return
+	}
 	remoteChunkSize := binary.BigEndian.Uint32(cs.data)
 
 	// 第一位必须是0
@@ -229,7 +250,7 @@ func (c *Conn) setChunkSize(cs *ChunkStream) {
 	}
 
 	// 任何块不可能比消息(最大值0xFFFFFF)大
-	if c.remoteChunkSize > 0xFFFFFF {
+	if remoteChunkSize > 0xFFFFFF {
 		remoteChunkSize = 0xFFFFFF
 	}
 
@@ -239,6 +260,10 @@ func (c *Conn) setChunkSize(cs *ChunkStream) {
 }
 
 func (c *Conn) setPeerBandwidth(cs *ChunkStream) {
+	if len(cs.data) < 5 {
+		logging.Errorf("incomplete setPeerBandwidth message, length=%d", len(cs.data))
+		return
+	}
 	bandwidth := binary.BigEndian.Uint32(cs.data)
 
 	// 解析对端带宽窗口和限制类型；当前仅更新计数，不在此处执行限速。
@@ -271,6 +296,10 @@ func (c *Conn) handleControlMsg(cs *ChunkStream) bool {
 		c.setChunkSize(cs)
 		return true
 	case idAbortMessage:
+		if len(cs.data) < 4 {
+			logging.Errorf("incomplete abort message, length=%d", len(cs.data))
+			return true
+		}
 		streamID := binary.BigEndian.Uint32(cs.data)
 
 		/**
@@ -279,12 +308,20 @@ func (c *Conn) handleControlMsg(cs *ChunkStream) bool {
 		logging.Errorf("ignore unrealize abort message, stream id=%d", streamID)
 		return true
 	case idAck:
+		if len(cs.data) < 4 {
+			logging.Errorf("incomplete ack message, length=%d", len(cs.data))
+			return true
+		}
 		atomic.StoreUint32(&c.ackSent, binary.BigEndian.Uint32(cs.data))
 		return true
 	case idUser:
 		c.handleUserMsg(cs)
 		return true
 	case idWindowAckSize:
+		if len(cs.data) < 4 {
+			logging.Errorf("incomplete windowAckSize message, length=%d", len(cs.data))
+			return true
+		}
 		// 客户端或服务端发送该消息来通知对端发送确认消息所使用的视窗大小
 		c.remoteWindowAckSize = binary.BigEndian.Uint32(cs.data)
 		return true
@@ -298,6 +335,10 @@ func (c *Conn) handleControlMsg(cs *ChunkStream) bool {
 
 // 处理用户消息
 func (c *Conn) handleUserMsg(cs *ChunkStream) {
+	if len(cs.data) < 2 {
+		logging.Errorf("incomplete user control message, length=%d", len(cs.data))
+		return
+	}
 	eventType := binary.BigEndian.Uint16(cs.data)
 	switch eventType {
 	case setBufferLen:

@@ -85,9 +85,10 @@ func (p *Parser) parseSpecificInfo(src []byte) error {
 		return errors.New("incomplete pps data")
 	}
 	pps = append(pps, startCode...)
-	pps = append(pps, tmpBuf[3:]...)
+	pps = append(pps, tmpBuf[3:3+seq.ppsLen]...)
 
 	// 向specificInfo填充SPS和PPS
+	p.specificInfo = p.specificInfo[:0]
 	p.specificInfo = append(p.specificInfo, sps...)
 	p.specificInfo = append(p.specificInfo, pps...)
 

@@ -197,6 +197,8 @@ func (s *Server) relay(w http.ResponseWriter, req *http.Request) {
 		return
 	}
 
+	req.Body = http.MaxBytesReader(w, req.Body, 1<<20)
+
 	// post: pull
 	pull := req.PostFormValue("pull")
 	err := s.checkRtmpURLContext(req.Context(), &pull)

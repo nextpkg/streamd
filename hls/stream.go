@@ -3,6 +3,8 @@ package hls
 
 import (
 	"bytes"
+	"net/url"
+	"strings"
 	"sync"
 	"sync/atomic"
 	"time"
@@ -28,19 +30,21 @@ type cache struct {
 // Stream HLS后端流提供服务
 type Stream struct {
 	*core.Universal
-	ts           *bytes.Buffer
-	cache        *cache
-	m3u8         *item.TsItemCache
-	mixer        *ts.Mixer
-	fragment     *base.Fragment
-	param        *config.AppHLS
-	stop         chan struct{}
-	stopOnce     sync.Once
-	active       atomic.Bool
-	viewerUntil  atomic.Int64
-	viewerMu     sync.Mutex
-	signatures   *config.SignatureSet
-	seenRevision uint64
+	ts            *bytes.Buffer
+	cache         *cache
+	m3u8          *item.TsItemCache
+	mixer         *ts.Mixer
+	fragment      *base.Fragment
+	param         *config.AppHLS
+	stop          chan struct{}
+	stopOnce      sync.Once
+	active        atomic.Bool
+	viewerUntil   atomic.Int64
+	viewerMu      sync.Mutex
+	signatures    *config.SignatureSet
+	seenRevision  uint64
+	headerWritten bool
+	hasMedia      bool
 }
 
 // NewStream HLS后端流提供服务
@@ -118,6 +122,14 @@ func (s *Stream) Write(p *packet.Packet) error {
 		return nil
 	}
 
+	if !s.headerWritten {
+		if err := s.mixer.SetTsHeader(); err != nil {
+			logging.Errorf("err=%s,key=%s", err, s.Info().Key)
+		} else {
+			s.headerWritten = true
+		}
+	}
+
 	if !s.update(p) {
 		return nil
 	}
@@ -127,6 +139,7 @@ func (s *Stream) Write(p *packet.Packet) error {
 		logging.Errorf("err=%s,key=%s", err, s.Info().Key)
 		return nil
 	}
+	s.hasMedia = true
 
 	return nil
 }
@@ -173,6 +186,8 @@ func (s *Stream) applyConfiguration(snapshot *config.Config) {
 			s.m3u8.MarkLive(!wasActive)
 			if err := s.mixer.SetTsHeader(); err != nil {
 				logging.Error("HLS configuration boundary: ", err)
+			} else {
+				s.headerWritten = true
 			}
 		} else {
 			s.m3u8.MarkEnd()
@@ -243,6 +258,8 @@ func (s *Stream) Discontinuity() {
 	s.m3u8.MarkLive(true)
 	if err := s.mixer.SetTsHeader(); err != nil {
 		logging.Error("HLS source transition: ", err)
+	} else {
+		s.headerWritten = true
 	}
 }
 
@@ -296,6 +313,8 @@ func (s *Stream) split(timestamp uint32) bool {
 		err := s.mixer.SetTsHeader()
 		if err != nil {
 			logging.Errorf("err=%s,key=%s", err, s.Info().Key)
+		} else {
+			s.headerWritten = true
 		}
 	}
 
@@ -317,7 +336,10 @@ func (s *Stream) update(p *packet.Packet) bool {
 }
 
 func (s *Stream) flush() {
-	if s.ts.Len() <= 0 {
+	if s.ts.Len() <= 0 || !s.hasMedia {
+		s.ts.Reset()
+		s.headerWritten = false
+		s.hasMedia = false
 		return
 	}
 
@@ -325,16 +347,26 @@ func (s *Stream) flush() {
 	sequence := s.fragment.Sequence()
 
 	optional := s.param.AntiLeechQuery(s.Info().Key)
-	if len(optional) > 0 {
+	signed := len(optional) > 0
+	if signed {
 		optional = "?" + optional
 	}
 
-	itemName := s.Info().Instance + "/" + sequence + ".ts" + optional
+	parts := strings.Split(s.Info().Instance, "/")
+	for i, part := range parts {
+		parts[i] = url.PathEscape(part)
+	}
+	if len(parts) > 0 {
+		parts[0] = strings.ReplaceAll(parts[0], ":", "%3A")
+	}
+	itemName := strings.Join(parts, "/") + "/" + sequence + ".ts" + optional
 
-	tsItem := item.NewTsItem(itemName, duration, s.fragment.Index(), s.ts.Bytes())
+	tsItem := item.NewSignedTsItem(itemName, duration, s.fragment.Index(), s.ts.Bytes(), signed)
 	s.m3u8.SetItem(sequence, tsItem)
 
 	s.ts.Reset()
+	s.headerWritten = false
+	s.hasMedia = false
 }
 
 // Name writer's name

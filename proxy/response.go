@@ -81,6 +81,9 @@ func (writer *responseWriter) Write(body []byte) (int, error) {
 			err = writer.FlushError()
 		}
 		if err != nil {
+			if errors.Is(err, http.ErrBodyNotAllowed) {
+				return written, err
+			}
 			writer.fail(err)
 			return written, err
 		}

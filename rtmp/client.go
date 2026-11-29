@@ -55,7 +55,7 @@ func (c *Client) dial(url, method string) error {
 				continue
 			}
 
-			writer, err := player.GetWriter(r.Info(), conn.GetConnect())
+			writer, err := player.GetWriter(r.Info().Copy(), conn.GetConnect())
 			if err != nil {
 				return err
 			}

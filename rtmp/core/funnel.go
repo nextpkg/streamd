@@ -60,13 +60,14 @@ func (f *Funnel) processor() {
 	f.Before()
 	defer func() {
 		f.After()
+		f.Close()
 		f.queueMu.Lock()
 		if f.drainTimer != nil {
 			f.drainTimer.Stop()
 		}
+		f.queueMu.Unlock()
 		for range f.pktChan {
 		}
-		f.queueMu.Unlock()
 		f.abortOnce.Do(func() {})
 		f.wg.Done()
 	}()

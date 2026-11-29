@@ -60,15 +60,19 @@ func (p *Parser) specificInfo(src []byte) error {
 	}
 
 	// 填充数据
-	p.gotSpecific = true
-	p.cfgInfo.objectType = (src[0] >> 3) & 0xff                    /* [0:4]编码类型 */
-	p.cfgInfo.sampleRateIndex = ((src[0] & 0x07) << 1) | src[1]>>7 /* [0:3]音频采样率索引值 */
-	p.cfgInfo.channel = (src[1] >> 3) & 0x0f                       /* [0:3]音频输出声道 */
+	objectType := (src[0] >> 3) & 0xff                    /* [0:4]编码类型 */
+	sampleRateIndex := ((src[0] & 0x07) << 1) | src[1]>>7 /* [0:3]音频采样率索引值 */
+	channel := (src[1] >> 3) & 0x0f                       /* [0:3]音频输出声道 */
 
 	// 兼容性报告
-	if p.cfgInfo.sampleRateIndex == 0xf {
+	if sampleRateIndex == 0xf {
 		return errors.New("incompatible extension sampling frequency")
 	}
+
+	p.cfgInfo.objectType = objectType
+	p.cfgInfo.sampleRateIndex = sampleRateIndex
+	p.cfgInfo.channel = channel
+	p.gotSpecific = true
 
 	return nil
 }

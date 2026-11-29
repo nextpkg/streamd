@@ -134,16 +134,18 @@ func (muxer *Muxer) Mux(p *packet.Packet, dts, pts int64, w io.Writer) error {
 		i := byte(4)
 
 		// 首个视频关键帧需要加pcr的自适应域
+		hasAdaptation := false
 		if firstPes && isKeyFrame {
 			muxer.writePCR(pes, dts)
 			i += 1 + muxer.tsPacket[4]
+			hasAdaptation = true
 		}
 
 		// ts包体数据的长度(去除包头)
 		maxPayloadLen := tsPacketLen - i
 
 		// 计算待填充的长度
-		if pesTotalLen < tsDefaultDataLen {
+		if pesTotalLen < int(maxPayloadLen) {
 
 			// 除去pes外, 还应填充的无效字节长度
 			remainBytes := maxPayloadLen - byte(pesTotalLen)
@@ -151,9 +153,17 @@ func (muxer *Muxer) Mux(p *packet.Packet, dts, pts int64, w io.Writer) error {
 			// pes的有效数据长度
 			maxPayloadLen = byte(pesTotalLen)
 
-			// 首包或尾包有自适应域, 填充无效字符
-			muxer.tsPacket[3] |= 0x20
-			pes.WriteStuff(muxer.tsPacket[i:], remainBytes)
+			if hasAdaptation {
+				// 已有 PCR 自适应域，扩展 adaptation_field_length 并追加 0xff 填充字节
+				muxer.tsPacket[4] += remainBytes
+				for j := byte(0); j < remainBytes; j++ {
+					muxer.tsPacket[i+j] = 0xff
+				}
+			} else {
+				// 首包或尾包有自适应域, 填充无效字符
+				muxer.tsPacket[3] |= 0x20
+				pes.WriteStuff(muxer.tsPacket[i:], remainBytes)
+			}
 
 			i += remainBytes
 		}
@@ -217,8 +227,15 @@ func (muxer *Muxer) SDT(desc *bytes.Buffer) []byte {
 	copy(muxer.sdt[i:], sdt.TsHeader)
 	i += len(sdt.TsHeader)
 
+	// 填充描述信息（防止超长描述符越界 panic）
+	descBytes := desc.Bytes()
+	maxDescLen := tsPacketLen - len(sdt.TsHeader) - len(sdt.SdtHeader) - 4
+	if len(descBytes) > maxDescLen {
+		descBytes = nil
+	}
+
 	// 修正长度, 填充SDT头
-	sectionLen := 17 + desc.Len()
+	sectionLen := 17 + len(descBytes)
 	sdt.SdtHeader[1] |= byte(sectionLen>>8) & 0x0F
 	sdt.SdtHeader[2] = byte(sectionLen)
 	sdt.SdtHeader[14] |= byte((sectionLen-17)>>8) & 0x0F
@@ -227,8 +244,8 @@ func (muxer *Muxer) SDT(desc *bytes.Buffer) []byte {
 	i += len(sdt.SdtHeader)
 
 	// 填充描述信息
-	copy(muxer.sdt[i:], desc.Bytes())
-	i += desc.Len()
+	copy(muxer.sdt[i:], descBytes)
+	i += len(descBytes)
 
 	// 计算CRC32
 	crc32Value := GenerateCrc32(muxer.sdt[len(sdt.TsHeader):i])
@@ -279,15 +296,19 @@ func (muxer *Muxer) PMT(mediaType ...int) []byte {
 
 	// 填充节目信息
 	var programInfo bytes.Buffer
+	hasVideo := false
 	for _, v := range mediaType {
 		switch v {
 		case packet.PktVideo:
 			// 设置 PCR PID 的低字节为 0x00（完整 PID 为 0x0100）
 			pmt.PmtHeader[9] = 0x00
+			hasVideo = true
 			programInfo.Write(pro.Avc)
 		case packet.PktAudio:
-			// 设置 PCR PID 的低字节为 0x01（完整 PID 为 0x0101）
-			pmt.PmtHeader[9] = 0x01
+			if !hasVideo {
+				// 仅音频流时设置 PCR PID 的低字节为 0x01（完整 PID 为 0x0101）
+				pmt.PmtHeader[9] = 0x01
+			}
 			programInfo.Write(pro.Aac)
 		}
 	}
