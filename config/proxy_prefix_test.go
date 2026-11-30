@@ -17,7 +17,7 @@ func TestProxyPrefixHistoryIsImmutableAndDeduplicated(test *testing.T) {
 		test.Fatal("published prefix snapshot was mutated or lost")
 	}
 	previous := &second
-	for revision := 0; revision < 1000; revision++ {
+	for revision := range 1000 {
 		prefix := "first"
 		if revision%2 == 0 {
 			prefix = "/second/"

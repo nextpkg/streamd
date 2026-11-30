@@ -51,7 +51,7 @@ func TestCompletedObjectSurvivesAmbiguousResultAndFreshClients(test *testing.T) 
 				require.Equal(test, expected, server.Download(key))
 				require.Equal(test, saved, server.Download(checkpointKey))
 				fresh := checkpointClient(test, provider, fault.URL)
-				for attempt := 0; attempt < 2; attempt++ {
+				for range 2 {
 					reopened := driver.NewObject(fresh, key, 900, true)
 					require.ErrorContains(test, reopened.Open(), "missing multipart upload")
 				}

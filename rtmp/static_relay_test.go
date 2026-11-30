@@ -33,18 +33,14 @@ func staticRelayPeer(test *testing.T, stall bool) *staticPeer {
 		test.Fatal(err)
 	}
 	peer := &staticPeer{listener: listener, accepted: make(chan struct{}), ready: make(chan struct{}), closed: make(chan struct{})}
-	peer.workers.Add(1)
-	go func() {
-		defer peer.workers.Done()
+	peer.workers.Go(func() {
 		for {
 			connection, err := listener.Accept()
 			if err != nil {
 				return
 			}
 			peer.peers.Store(connection, true)
-			peer.workers.Add(1)
-			go func() {
-				defer peer.workers.Done()
+			peer.workers.Go(func() {
 				defer peer.peers.Delete(connection)
 				defer func() { _ = connection.Close() }()
 				defer peer.closeOnce.Do(func() { close(peer.closed) })
@@ -71,9 +67,9 @@ func staticRelayPeer(test *testing.T, stall bool) *staticPeer {
 						return
 					}
 				}
-			}()
+			})
 		}
-	}()
+	})
 	test.Cleanup(func() {
 		_ = listener.Close()
 		peer.peers.Range(func(connection, _ any) bool { _ = connection.(net.Conn).Close(); return true })

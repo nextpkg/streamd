@@ -13,7 +13,7 @@ func TestBackgroundApplicationFailurePreservesOwnerAndCurrentState(t *testing.T)
 	defer Forget("recording", stream, "current")
 	ReportBackgroundFailure("recording", stream, "previous")
 	var workers sync.WaitGroup
-	for index := 0; index < 100; index++ {
+	for range 100 {
 		workers.Go(func() { ReportBackgroundFailure("recording", stream, "current") })
 		workers.Go(func() { Report("recording", stream, "current", 13, "disabled") })
 	}

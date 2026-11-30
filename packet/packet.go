@@ -27,7 +27,7 @@ type Packet struct {
 }
 
 // Header 帧头
-type Header interface{}
+type Header any
 
 // AudioPacketHeader FLV音频帧描述接口
 type AudioPacketHeader interface {

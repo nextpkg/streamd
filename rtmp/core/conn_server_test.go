@@ -31,13 +31,11 @@ func TestSendMsg(t *testing.T) {
 	}
 
 	wg := &sync.WaitGroup{}
-	wg.Add(1)
-	go func() {
-		defer wg.Done()
+	wg.Go(func() {
 
 		at.Nil(server.sendCmdMsg(1, 1, respResult))
 		at.Nil(server.sendDataMsg(2, 2, respError))
-	}()
+	})
 
 	// cmd msg
 	buf := make([]byte, 1024)
@@ -78,7 +76,7 @@ func TestPlay(t *testing.T) {
 	}
 
 	// play
-	at.Nil(server.handlePlay([]interface{}{float64(123), "app"}))
+	at.Nil(server.handlePlay([]any{float64(123), "app"}))
 	at.Equal(uint32(123), server.transactionID)
 	at.Equal("app", server.publish.Name)
 }
@@ -100,7 +98,7 @@ func TestPublish(t *testing.T) {
 	}
 
 	// publish
-	at.Nil(server.handlePublish([]interface{}{float64(123), " ", "app", "live"}))
+	at.Nil(server.handlePublish([]any{float64(123), " ", "app", "live"}))
 	at.Equal(uint32(123), server.transactionID)
 	at.Equal("app", server.publish.Name)
 	at.Equal("live", server.publish.Type)
@@ -123,7 +121,7 @@ func TestCreateStream(t *testing.T) {
 	}
 
 	// createStream
-	at.Nil(server.handleCreateStream([]interface{}{float64(123)}))
+	at.Nil(server.handleCreateStream([]any{float64(123)}))
 	at.Equal(uint32(123), server.transactionID)
 }
 
@@ -144,9 +142,9 @@ func TestConnect(t *testing.T) {
 	}
 
 	// connect
-	at.NotNil(server.handleConnect([]interface{}{float64(123)}))
+	at.NotNil(server.handleConnect([]any{float64(123)}))
 
-	at.Nil(server.handleConnect([]interface{}{
+	at.Nil(server.handleConnect([]any{
 		float64(1),
 		amf.Object{
 			"app":            "app",
@@ -242,9 +240,7 @@ func TestCommandLinkup(t *testing.T) {
 	}
 
 	wg := &sync.WaitGroup{}
-	wg.Add(1)
-	go func() {
-		defer wg.Done()
+	wg.Go(func() {
 
 		// connectResp
 		err := server.rspConnect(&ChunkStream{
@@ -273,7 +269,7 @@ func TestCommandLinkup(t *testing.T) {
 			streamID: 12,
 		})
 		at.Nil(err)
-	}()
+	})
 
 	client.current = Connect
 	at.Nil(client.recvCmdMsg())

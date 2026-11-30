@@ -27,7 +27,7 @@ func (s *Stream) writeCache(p *packet.Packet) error {
 	case packet.PktMetadata:
 		publish := s.rConn.GetPublish()
 		if publish.MetaData == nil {
-			publish.MetaData = make(map[string]interface{})
+			publish.MetaData = make(map[string]any)
 		}
 
 		// 补充Metadata

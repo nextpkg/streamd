@@ -65,7 +65,7 @@ func TestCompletionRetryEvidenceRequiresStableUploadAndManifest(test *testing.T)
 			if err := fault.Arm([]string{"key"}); err != nil {
 				test.Fatal(err)
 			}
-			for attempt := 0; attempt < 2; attempt++ {
+			for attempt := range 2 {
 				identity, manifest := "same-upload", "same-manifest"
 				if attempt == 1 && scenario == "changed-upload" {
 					identity = "different-upload"

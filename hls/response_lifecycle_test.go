@@ -208,7 +208,7 @@ func TestHLSHealthyResponsesKeepConnectionReusable(test *testing.T) {
 	}
 	defer func() { _ = connection.Close() }()
 	reader := bufio.NewReader(connection)
-	for index := 0; index < 8; index++ {
+	for index := range 8 {
 		if err := connection.SetDeadline(time.Now().Add(time.Second)); err != nil {
 			test.Fatal(err)
 		}
@@ -269,14 +269,12 @@ func TestHLSResponsePropagatesDeadlineAndShortWriteFailures(test *testing.T) {
 func TestConcurrentHLSServerCloseWaitsForResponsesAndRejectsLateRequests(test *testing.T) {
 	server, stream, router := activityStream(test, false)
 	var requests sync.WaitGroup
-	for index := 0; index < 4; index++ {
+	for range 4 {
 		response := &deadlineBlockedResponse{ResponseRecorder: httptest.NewRecorder(), entered: make(chan struct{}), release: make(chan struct{})}
 		test.Cleanup(func() { response.stop.Do(func() { close(response.release) }) })
-		requests.Add(1)
-		go func() {
-			defer requests.Done()
+		requests.Go(func() {
 			router.ServeHTTP(response, httptest.NewRequest(http.MethodGet, "/hls/"+stream.Info().App+"/sample/1.ts", nil))
-		}()
+		})
 		select {
 		case <-response.entered:
 		case <-time.After(time.Second):
@@ -284,9 +282,8 @@ func TestConcurrentHLSServerCloseWaitsForResponsesAndRejectsLateRequests(test *t
 		}
 	}
 	var closers sync.WaitGroup
-	for index := 0; index < 16; index++ {
-		closers.Add(1)
-		go func() { defer closers.Done(); server.Close() }()
+	for range 16 {
+		closers.Go(func() { server.Close() })
 	}
 	done := make(chan struct{})
 	go func() { closers.Wait(); requests.Wait(); close(done) }()

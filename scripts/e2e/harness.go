@@ -47,8 +47,7 @@ func (child *process) wait(ctx context.Context, timeout time.Duration) (int, err
 		if child.err == nil {
 			return 0, nil
 		}
-		var failure *exec.ExitError
-		if errors.As(child.err, &failure) {
+		if failure, ok := errors.AsType[*exec.ExitError](child.err); ok {
 			return failure.ExitCode(), nil
 		}
 		return -1, child.err
@@ -498,7 +497,7 @@ func segmentURL(origin, app, playlist string) (string, error) {
 		return "", err
 	}
 	location := ""
-	for _, line := range strings.Split(playlist, "\n") {
+	for line := range strings.SplitSeq(playlist, "\n") {
 		if line != "" && !strings.HasPrefix(line, "#") {
 			location = line
 		}

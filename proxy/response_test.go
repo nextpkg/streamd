@@ -172,17 +172,18 @@ func TestProxyCloseCancelsAndJoinsLiveUpstreams(test *testing.T) {
 	defer server.Close()
 	client := proxyClient(test)
 	var workers sync.WaitGroup
-	for index := 0; index < 8; index++ {
+	for range 8 {
 		response, err := client.Get(server.URL + "/edge/hfs/live/sample.flv")
 		if err != nil {
 			test.Fatal(err)
 		}
-		workers.Add(1)
-		go func() { defer workers.Done(); _, _ = io.Copy(io.Discard, response.Body); _ = response.Body.Close() }()
+		workers.Go(func() {
+			_, _ = io.Copy(io.Discard, response.Body)
+			_ = response.Body.Close()
+		})
 	}
-	for index := 0; index < 16; index++ {
-		workers.Add(1)
-		go func() { defer workers.Done(); router.Close() }()
+	for range 16 {
+		workers.Go(func() { router.Close() })
 	}
 	joined := make(chan struct{})
 	go func() { workers.Wait(); close(joined) }()
@@ -344,7 +345,7 @@ func TestProxySlowDownstreamRetiresWithoutResumingReads(test *testing.T) {
 func TestProxyHealthyStreamingRenewsDeadlinesAndReusesConnection(test *testing.T) {
 	router := mediaProxy(test, http.HandlerFunc(func(response http.ResponseWriter, request *http.Request) {
 		response.Header().Set("Content-Length", "6")
-		for index := 0; index < 6; index++ {
+		for range 6 {
 			_, _ = io.WriteString(response, "m")
 			_ = http.NewResponseController(response).Flush()
 			time.Sleep(20 * time.Millisecond)
@@ -359,7 +360,7 @@ func TestProxyHealthyStreamingRenewsDeadlinesAndReusesConnection(test *testing.T
 	}
 	defer func() { _ = connection.Close() }()
 	reader := bufio.NewReader(connection)
-	for index := 0; index < 4; index++ {
+	for range 4 {
 		_ = connection.SetDeadline(time.Now().Add(time.Second))
 		request, _ := http.NewRequest(http.MethodGet, server.URL+"/edge/hfs/live/sample.flv", nil)
 		if err := request.Write(connection); err != nil {
@@ -551,7 +552,7 @@ func TestProxyOwnsTransportWithoutClosingSharedPool(test *testing.T) {
 	}
 	client := &http.Client{Transport: shared, Timeout: time.Second}
 	var previous net.Conn
-	for index := 0; index < 2; index++ {
+	for index := range 2 {
 		var current net.Conn
 		request, _ := http.NewRequest(http.MethodGet, upstream.URL, nil)
 		request = request.WithContext(httptrace.WithClientTrace(request.Context(), &httptrace.ClientTrace{GotConn: func(info httptrace.GotConnInfo) { current = info.Conn }}))

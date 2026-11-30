@@ -8,7 +8,7 @@ func TestSlabCLIOverridesPrecedence(test *testing.T) {
 	if err := SetSlabOverrides(64, 512); err != nil {
 		test.Fatal(err)
 	}
-	for repeat := 0; repeat < 2; repeat++ {
+	for range 2 {
 		settings := NewConfig().RTMP
 		settings.SlabMin, settings.SlabMax = 16, 128
 		if err := settings.validate(); err != nil {

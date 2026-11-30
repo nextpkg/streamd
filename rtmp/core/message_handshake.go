@@ -332,7 +332,7 @@ func getDigestDataPos(p []byte, base int) int {
 
 	pos := 0
 
-	for i := 0; i < 4; i++ {
+	for i := range 4 {
 		pos += int(p[base+i])
 	}
 

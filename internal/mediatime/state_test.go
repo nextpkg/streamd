@@ -2,6 +2,7 @@ package mediatime
 
 import (
 	"math"
+	"slices"
 	"testing"
 
 	"github.com/stretchr/testify/require"
@@ -16,8 +17,8 @@ func TestForwardTimelineMatchesReverseTail(test *testing.T) {
 	for _, sample := range samples {
 		forward.ObserveForward(sample.kind, sample.decoding, sample.presentation)
 	}
-	for index := len(samples) - 1; index >= 0; index-- {
-		sample := samples[index]
+	for _, sample := range slices.Backward(samples) {
+
 		reverse.ObserveReverse(sample.kind, sample.decoding, sample.presentation)
 	}
 	require.Equal(test, uint64(200), forward.NextValue())

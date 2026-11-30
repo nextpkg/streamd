@@ -226,7 +226,7 @@ func (harness *harness) hlsOrigin() (result error) {
 
 func hlsPlaylistWindow(body string) (time.Duration, error) {
 	var target, segments int64
-	for _, line := range strings.Split(body, "\n") {
+	for line := range strings.SplitSeq(body, "\n") {
 		if value, found := strings.CutPrefix(strings.TrimSpace(line), "#EXT-X-TARGETDURATION:"); found {
 			if target != 0 {
 				return 0, errors.New("duplicate HLS target duration")
@@ -249,7 +249,7 @@ func hlsPlaylistWindow(body string) (time.Duration, error) {
 
 func validateHLSOriginLog(body string, edge bool) (map[string]int, error) {
 	counts := map[string]int{}
-	for _, line := range strings.Split(body, "\n") {
+	for line := range strings.SplitSeq(body, "\n") {
 		if strings.TrimSpace(line) == "" {
 			continue
 		}

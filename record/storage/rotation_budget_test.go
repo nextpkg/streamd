@@ -86,7 +86,7 @@ func TestCloudRotationBoundsOutstandingObjectsAcrossStores(test *testing.T) {
 				stores = append(stores, store)
 				return store
 			}
-			for index := 0; index < 4; index++ {
+			for index := range 4 {
 				store := create(fmt.Sprintf("stream%d", index))
 				if err := store.Open(); err != nil {
 					test.Fatal(err)

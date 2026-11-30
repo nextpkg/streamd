@@ -147,9 +147,9 @@ func (harness *harness) redisPrepareMedia() (result error) {
 
 func redisSubscriptionOwners(body string) (map[string]int, error) {
 	owners := map[string]int{}
-	for _, line := range strings.Split(body, "\n") {
+	for line := range strings.SplitSeq(body, "\n") {
 		fields := map[string]string{}
-		for _, field := range strings.Fields(line) {
+		for field := range strings.FieldsSeq(line) {
 			name, value, found := strings.Cut(field, "=")
 			if found {
 				fields[name] = value
@@ -190,7 +190,7 @@ func (harness *harness) waitRedisSubscriptions(container *redisContainer, expect
 
 func redisPreparationErrors(body string) error {
 	denied := map[string]int{}
-	for _, line := range strings.Split(strings.TrimSpace(body), "\n") {
+	for line := range strings.SplitSeq(strings.TrimSpace(body), "\n") {
 		var event struct{ Level, Msg string }
 		if err := json.Unmarshal([]byte(line), &event); err != nil {
 			return err

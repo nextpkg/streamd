@@ -17,7 +17,7 @@ func TestCredentialUploadEvidenceRejectsReplacementAndMixedSignatures(test *test
 		test.Run(scenario, func(test *testing.T) {
 			uploads := map[string]credentialUpload{}
 			for _, app := range []string{"flv", "ts"} {
-				for index := 0; index < 3; index++ {
+				for index := range 3 {
 					credential, created, completed := "test-next-id", int64(30+index*10), int64(35+index*10)
 					if index == 0 {
 						credential, created, completed = "test-id", 10, 25

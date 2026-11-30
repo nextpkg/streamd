@@ -78,7 +78,7 @@ func TestUploadQueueBackpressureDoesNotBlock(t *testing.T) {
 	case <-time.After(time.Second):
 		t.Fatal("uploader never started")
 	}
-	for index := 0; index < ioChanSize; index++ {
+	for range ioChanSize {
 		if err := driver.Write(block); err != nil {
 			t.Fatal(err)
 		}

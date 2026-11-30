@@ -65,7 +65,7 @@ func (s *Server) Close() {
 	s.closed = true
 	var wg []*Stream
 
-	s.conn.Range(func(key, value interface{}) bool {
+	s.conn.Range(func(key, value any) bool {
 		s.conn.Delete(key)
 
 		stream := value.(*Stream)

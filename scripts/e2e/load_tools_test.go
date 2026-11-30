@@ -47,7 +47,7 @@ func TestLoadToolValidatorRequiresIndependentCompletedClients(test *testing.T) {
 func TestLoadSlabValidatorRequiresEveryThresholdAndJoinedService(test *testing.T) {
 	var result loadResult
 	result.Complete = true
-	for index := 0; index < 5; index++ {
+	for index := range 5 {
 		result.Slabs = append(result.Slabs, loadSlab{Threshold: 1 + index*8, Block: 33, Min: 2, PID: index + 10, Joined: true, Publisher: validLoadClient(index + 20)})
 	}
 	if err := validateLoadSlabs(result); err != nil {

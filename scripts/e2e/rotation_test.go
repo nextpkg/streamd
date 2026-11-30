@@ -45,7 +45,7 @@ func TestRotationCallbacksRequireExactCompletedInventory(test *testing.T) {
 			}
 			for _, filename := range files {
 				generation, relative, _ := strings.Cut(filename, "/")
-				app := strings.Split(relative, "/")[0]
+				app, _, _ := strings.Cut(relative, "/")
 				for index, event := range []string{"OnRecord", "OnRecordDone"} {
 					observations = append(observations, callbackObservation{Path: "/" + generation, Status: 200, Received: 1720000060000, Payload: map[string]any{"event": event, "key": app + "/sample", "occur": float64(1720000000000 + index*1000), "location": "/" + relative, "filename": path.Base(relative), "connInfo": map[string]any{"app": app}}})
 				}

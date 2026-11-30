@@ -51,12 +51,10 @@ func (harness *harness) relayRequest(method, action, pull, push string, expected
 func (harness *harness) relayConcurrent(action, pull, push string) error {
 	var workers sync.WaitGroup
 	failures := make(chan error, 16)
-	for request := 0; request < 16; request++ {
-		workers.Add(1)
-		go func() {
-			defer workers.Done()
+	for range 16 {
+		workers.Go(func() {
 			failures <- harness.relayRequest(http.MethodPost, action, pull, push, http.StatusOK)
-		}()
+		})
 	}
 	workers.Wait()
 	close(failures)
@@ -226,7 +224,7 @@ func (harness *harness) relayMedia() (result error) {
 		group.joined = true
 		return err
 	}
-	for cycle := 0; cycle < 2; cycle++ {
+	for cycle := range 2 {
 		seconds := 6
 		if cycle == 1 {
 			seconds = 8
@@ -330,7 +328,7 @@ type harnessTypeAlias = harness
 
 func validateRelayServiceLog(body string, source bool) (map[string]int, error) {
 	counts := map[string]int{}
-	for _, line := range strings.Split(body, "\n") {
+	for line := range strings.SplitSeq(body, "\n") {
 		if strings.TrimSpace(line) == "" {
 			continue
 		}

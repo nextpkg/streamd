@@ -106,7 +106,7 @@ func TestRecordingFinalizationsBoundedAndJoined(t *testing.T) {
 		}
 		writer.After()
 	}()
-	for index := 0; index < maxFinalizingRecordings+1; index++ {
+	for index := range maxFinalizingRecordings + 1 {
 		segment := &blockedSegment{started: make(chan struct{}), release: make(chan struct{})}
 		segments = append(segments, segment)
 		writer.terminal = segment

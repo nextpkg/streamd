@@ -127,7 +127,7 @@ func TestConcurrentFileAppendsPreserveAcceptedExtent(t *testing.T) {
 	require.NoError(t, writer.Open())
 	var workers sync.WaitGroup
 	failures := make(chan error, 32)
-	for index := 0; index < 32; index++ {
+	for range 32 {
 		workers.Go(func() { failures <- writer.Write([]byte("accepted")) })
 	}
 	workers.Wait()

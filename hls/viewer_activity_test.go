@@ -192,26 +192,22 @@ func TestHLSViewerActivityConcurrentRequestsAndRetirement(test *testing.T) {
 	_, stream, mux := activityStream(test, false)
 	location := "/hls/" + stream.Info().App + "/sample.m3u8"
 	var workers sync.WaitGroup
-	for worker := 0; worker < 8; worker++ {
-		workers.Add(1)
-		go func() {
-			defer workers.Done()
-			for request := 0; request < 30; request++ {
+	for range 8 {
+		workers.Go(func() {
+			for range 30 {
 				mux.ServeHTTP(httptest.NewRecorder(), httptest.NewRequest(http.MethodGet, location, nil))
 				_ = stream.ViewerDeadline()
 			}
-		}()
+		})
 	}
-	workers.Add(1)
-	go func() {
-		defer workers.Done()
-		for change := 0; change < 30; change++ {
+	workers.Go(func() {
+		for range 30 {
 			stream.setActive(false)
 			stream.m3u8.MarkEnd()
 			stream.m3u8.MarkLive(false)
 			stream.setActive(true)
 		}
-	}()
+	})
 	workers.Wait()
 	stream.Close()
 	stream.refreshViewer(time.Now(), stream.m3u8.Duration())

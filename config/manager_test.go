@@ -27,8 +27,7 @@ func TestConfigReloadAtomicRollback(t *testing.T) {
 		}
 	}
 	write("log_level: INFO\n")
-	ctx, cancel := context.WithCancel(context.Background())
-	defer cancel()
+	ctx := t.Context()
 	manager, err := NewManager(ctx, filename)
 	if err != nil {
 		t.Fatal(err)

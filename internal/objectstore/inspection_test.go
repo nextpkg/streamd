@@ -39,7 +39,7 @@ func waitInspection(test *testing.T, client *Client, check func(InspectionStats)
 
 func TestInspectionJitterPreservesOriginalWindow(test *testing.T) {
 	seen := map[time.Duration]bool{}
-	for sample := 0; sample < 256; sample++ {
+	for range 256 {
 		delay := inspectionJitter()
 		if delay < 2*time.Second || delay > 31*time.Second || delay%time.Second != 0 {
 			test.Fatalf("unexpected inspection delay %v", delay)
@@ -55,7 +55,7 @@ func TestInspectionCoalescingCapacityAndRetirement(test *testing.T) {
 	client := &Client{inspectionDelay: func() time.Duration { return time.Hour }}
 	defer client.Close()
 	expired := func(string, int64) bool { return true }
-	for repeat := 0; repeat < 100; repeat++ {
+	for repeat := range 100 {
 		if !client.ScheduleInspection(fmt.Sprintf("shared/%d.ts", repeat), 2, expired) {
 			test.Fatal("shared inspection rejected")
 		}
@@ -96,7 +96,7 @@ func TestInspectionBoundsConcurrencyAndCancelsIO(test *testing.T) {
 	}}
 	client := &Client{Backend: backend, inspectionDelay: func() time.Duration { return 0 }}
 	defer client.Close()
-	for prefix := 0; prefix < 8; prefix++ {
+	for prefix := range 8 {
 		client.ScheduleInspection(fmt.Sprintf("prefix-%d/1.ts", prefix), 2, func(string, int64) bool { return true })
 	}
 	waitInspection(test, client, func(stats InspectionStats) bool {

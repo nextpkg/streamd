@@ -115,7 +115,7 @@ func (p *Parser) naluSize(src []byte) (int, error) {
 	l := len(buf)
 
 	var size = 0
-	for i := 0; i < l; i++ {
+	for i := range l {
 		size = size<<8 + int(buf[i])
 	}
 

@@ -102,7 +102,7 @@ func (s *Stream) Reader() *StreamReader {
 func (s *Stream) Writer() []*StreamWriter {
 	var ret []*StreamWriter
 
-	s.wConn.Range(func(key, value interface{}) bool {
+	s.wConn.Range(func(key, value any) bool {
 		w := value.(*StreamWriter)
 
 		ret = append(ret, w)
@@ -169,11 +169,11 @@ func (s *Stream) addWriter(w *StreamWriter) error {
 	return nil
 }
 
-func (s *Stream) delWriter(w *StreamWriter, key interface{}) {
+func (s *Stream) delWriter(w *StreamWriter, key any) {
 	s.removeWriter(w, key, false)
 }
 
-func (s *Stream) removeWriter(w *StreamWriter, key interface{}, abort bool) {
+func (s *Stream) removeWriter(w *StreamWriter, key any, abort bool) {
 	if !s.wConn.CompareAndDelete(key, w) {
 		return
 	}
@@ -265,9 +265,7 @@ func (s *Stream) staticRelay() {
 	var workers sync.WaitGroup
 	for _, pushHost := range pushList {
 		relay := core.NewDynamicRelay(pullHost, pushHost, time.Duration(cfg.RTMP.DialTimeout)*time.Second)
-		workers.Add(1)
-		go func() {
-			defer workers.Done()
+		workers.Go(func() {
 			defer func() { relay.Stop(); <-relay.Wait() }()
 			ticker := time.NewTicker(30 * time.Second)
 			defer ticker.Stop()
@@ -282,7 +280,7 @@ func (s *Stream) staticRelay() {
 				case <-ticker.C:
 				}
 			}
-		}()
+		})
 	}
 	<-s.inside.control.Done()
 	cancel()
@@ -313,7 +311,7 @@ func (s *Stream) terminate(closeWriter bool) error {
 
 	// 关闭消费者
 	if closeWriter {
-		s.wConn.Range(func(key, value interface{}) bool {
+		s.wConn.Range(func(key, value any) bool {
 			w := value.(*StreamWriter)
 			s.delWriter(w, key)
 			return true
@@ -383,7 +381,7 @@ func (s *Stream) dispatch(p *packet.Packet) {
 	}
 
 	// 向所有消费者发送数据
-	s.wConn.Range(func(key, value interface{}) bool {
+	s.wConn.Range(func(key, value any) bool {
 		w := value.(*StreamWriter)
 
 		// 转发数据, 如果未初始化, 那么发送GOP包, 如果已经初始化, 那么发送普通数据包
@@ -393,7 +391,7 @@ func (s *Stream) dispatch(p *packet.Packet) {
 				info := w.Info()
 
 				const msg = "[%s]external stream: %t, error: %s"
-				var arg = []interface{}{info.Key, info.IsExternal, err}
+				var arg = []any{info.Key, info.IsExternal, err}
 
 				switch err {
 				case core.ErrWriterWasCanceled:
@@ -433,7 +431,7 @@ func (s *Stream) dispatch(p *packet.Packet) {
 
 // 迁移消费者到目标流服务中
 func (s *Stream) migrateTo(dst *Stream) {
-	s.wConn.Range(func(key, value interface{}) bool {
+	s.wConn.Range(func(key, value any) bool {
 		w := value.(*StreamWriter)
 		if !s.wConn.CompareAndDelete(key, w) {
 			return true
@@ -481,7 +479,7 @@ func (s *Stream) restate() {
 		}
 
 		n := int64(0)
-		s.wConn.Range(func(key, value interface{}) bool {
+		s.wConn.Range(func(key, value any) bool {
 			w := value.(*StreamWriter)
 
 			// 只统计外部请求（把HLS、录制器等内嵌客户端排除在外)

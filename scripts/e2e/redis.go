@@ -277,7 +277,7 @@ func redisServerErrors(body []byte) ([]string, error) {
 }
 
 func redisRunID(info string) string {
-	for _, line := range strings.Split(info, "\n") {
+	for line := range strings.SplitSeq(info, "\n") {
 		if value, exists := strings.CutPrefix(line, "run_id:"); exists {
 			return strings.TrimSpace(value)
 		}
@@ -286,7 +286,7 @@ func redisRunID(info string) string {
 }
 
 func redisCommandCalls(info, command string) int {
-	for _, line := range strings.Split(info, "\n") {
+	for line := range strings.SplitSeq(info, "\n") {
 		if value, exists := strings.CutPrefix(line, "cmdstat_"+command+":"); exists {
 			var count int
 			if _, err := fmt.Sscanf(value, "calls=%d,", &count); err != nil {

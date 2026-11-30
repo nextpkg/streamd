@@ -32,7 +32,7 @@ func TestClientOwnersRetireMaintenanceOnlyAfterLastRelease(test *testing.T) {
 func TestClientOwnerFromRetiredSnapshotHasBoundedLifetime(test *testing.T) {
 	client := &Client{inspectionDelay: func() time.Duration { return time.Hour }}
 	client.Close()
-	for generation := 0; generation < 3; generation++ {
+	for range 3 {
 		release := client.Retain()
 		require.True(test, client.ScheduleInspection("live/1.ts", 4, func(string, int64) bool { return true }))
 		release()
@@ -204,7 +204,7 @@ func TestClientRefreshUsesImmutableConfigurationSnapshot(test *testing.T) {
 func TestConcurrentClientOwnersAndRetirementJoinAllJobs(test *testing.T) {
 	client := &Client{inspectionDelay: func() time.Duration { return time.Hour }}
 	var workers sync.WaitGroup
-	for worker := 0; worker < 64; worker++ {
+	for range 64 {
 		workers.Go(func() {
 			release := client.Retain()
 			client.ScheduleInspection("live/1.ts", 4, func(string, int64) bool { return true })

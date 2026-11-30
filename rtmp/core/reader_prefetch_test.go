@@ -38,7 +38,7 @@ func TestReaderPrefetchRetainsPayloadAndSingleAccounting(test *testing.T) {
 	first, second := []byte{0x17, 1, 0, 0, 0, 1}, []byte{0x27, 1, 0, 0, 0, 2}
 	transport := &readerPrefetchTransport{chunks: []ChunkStream{{typeID: 9, timestamp: 80, data: first}, {typeID: 9, timestamp: 120, data: second}}}
 	reader := NewReader(transport)
-	for repeat := 0; repeat < 2; repeat++ {
+	for range 2 {
 		if err := reader.Prefetch(); err != nil {
 			test.Fatal(err)
 		}

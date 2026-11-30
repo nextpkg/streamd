@@ -57,7 +57,7 @@ func TestRTMPBlockedViewerAbortJoinsAndClearsQueue(test *testing.T) {
 			case <-time.After(time.Second):
 				test.Fatal("network writer did not block")
 			}
-			for index := 0; index < maxQueueLen; index++ {
+			for range maxQueueLen {
 				if err := writer.Write(frame); err != nil {
 					test.Fatal(err)
 				}
@@ -106,7 +106,7 @@ func TestFunnelGracefulCloseDrainsHealthyTerminal(test *testing.T) {
 	terminal := &drainingTerminal{Universal: NewUniversal(base.NewInfo("live", test.Name(), true))}
 	writer := NewFunnel(terminal)
 	writer.drainTimeout = time.Second
-	for index := 0; index < 1024; index++ {
+	for range 1024 {
 		if err := writer.Write(&packet.Packet{Type: packet.PktAudio, Data: []byte{1}}); err != nil {
 			test.Fatal(err)
 		}
@@ -124,17 +124,15 @@ func TestFunnelConcurrentAbortCloseAndWrite(test *testing.T) {
 	writer := NewWriter(&ConnClient{conn: NewConn(server, 128)})
 	test.Cleanup(func() { _ = peer.Close(); writer.Abort(); writer.Wait() })
 	var workers sync.WaitGroup
-	for index := 0; index < 32; index++ {
-		workers.Add(1)
-		go func() {
-			defer workers.Done()
-			for repeat := 0; repeat < 16; repeat++ {
+	for range 32 {
+		workers.Go(func() {
+			for range 16 {
 				_ = writer.Write(&packet.Packet{Type: packet.PktAudio, Data: make([]byte, 256)})
 				writer.RebaseTime()
 			}
 			writer.Close()
 			writer.Abort()
-		}()
+		})
 	}
 	workers.Wait()
 	writer.Wait()

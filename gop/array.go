@@ -40,7 +40,7 @@ func (a *array) sendTo(w packet.Writer) error {
 	l := len(a.packets)
 
 	// 循环写出
-	for i := 0; i < l; i++ {
+	for i := range l {
 		err := w.Write(a.packets[i])
 		if err != nil {
 			return err

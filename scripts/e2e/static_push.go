@@ -13,7 +13,7 @@ import (
 
 func validateStaticPushLog(body string, source bool) (map[string]int, error) {
 	counts := map[string]int{}
-	for _, line := range strings.Split(body, "\n") {
+	for line := range strings.SplitSeq(body, "\n") {
 		if strings.TrimSpace(line) == "" {
 			continue
 		}

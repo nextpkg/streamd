@@ -99,7 +99,7 @@ func (harness *harness) stalledSubscriber(app, protocol string) (*stalledSubscri
 func parseGoroutineMetric(body string) (int, error) {
 	count := 0
 	found := false
-	for _, line := range strings.Split(body, "\n") {
+	for line := range strings.SplitSeq(body, "\n") {
 		if value, exists := strings.CutPrefix(line, "go_goroutines "); exists {
 			parsed, err := strconv.Atoi(value)
 			if err != nil || parsed <= 0 || found {
@@ -128,7 +128,7 @@ func (harness *harness) goroutines() (int, error) {
 func validateSlowConsumerLog(body string) (map[string]int, error) {
 	counts := map[string]int{"timeout": 0, "flv": 0, "ts": 0}
 	timeout := regexp.MustCompile(`^rtmp IO timeout\. elapse=[0-9]+s\. limit=10s$`)
-	for _, line := range strings.Split(strings.TrimSpace(body), "\n") {
+	for line := range strings.SplitSeq(strings.TrimSpace(body), "\n") {
 		var event struct {
 			Level   string `json:"level"`
 			Message string `json:"msg"`

@@ -30,7 +30,7 @@ func (harness *harness) largeSegment(app string) (string, []byte, error) {
 	if err != nil {
 		return "", nil, err
 	}
-	for _, line := range strings.Split(playlist, "\n") {
+	for line := range strings.SplitSeq(playlist, "\n") {
 		if line == "" || strings.HasPrefix(line, "#") {
 			continue
 		}
@@ -120,7 +120,7 @@ func slowHLSErrors(body string, origin string, expected map[string]bool) (map[st
 		return nil, err
 	}
 	counts := map[string]int{}
-	for _, line := range strings.Split(strings.TrimSpace(body), "\n") {
+	for line := range strings.SplitSeq(strings.TrimSpace(body), "\n") {
 		var event struct {
 			Level   string `json:"level"`
 			Message string `json:"msg"`
@@ -195,7 +195,7 @@ func (harness *harness) slowHLS() (failure error) {
 		if err := os.WriteFile(filepath.Join(harness.evidence, "segments", app+".ts"), body, 0600); err != nil {
 			return err
 		}
-		for repeat := 0; repeat < 2; repeat++ {
+		for range 2 {
 			viewer, err := harness.stallSegment(location)
 			if err != nil {
 				return err
@@ -278,7 +278,7 @@ func (harness *harness) slowHLS() (failure error) {
 		if err != nil {
 			return err
 		}
-		for repeat := 0; repeat < 2; repeat++ {
+		for range 2 {
 			viewer, err := harness.stallSegment(location)
 			if err != nil {
 				return err

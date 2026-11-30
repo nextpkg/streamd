@@ -49,7 +49,7 @@ func stalledHTTPDialer() net.Dialer {
 
 func proxyResponseCounts(body string) (int, int, error) {
 	values := map[string]int{}
-	for _, line := range strings.Split(body, "\n") {
+	for line := range strings.SplitSeq(body, "\n") {
 		fields := strings.Fields(line)
 		if len(fields) == 0 || (fields[0] != "streamd_proxy_requests_active" && fields[0] != "streamd_proxy_responses_aborted_total") {
 			continue
@@ -140,7 +140,7 @@ func proxyDeadlineEvents(body, origin string, addresses map[string]bool) (map[st
 		return nil, err
 	}
 	counts := map[string]int{}
-	for _, line := range strings.Split(strings.TrimSpace(body), "\n") {
+	for line := range strings.SplitSeq(strings.TrimSpace(body), "\n") {
 		var event struct {
 			Level   string `json:"level"`
 			Message string `json:"msg"`
@@ -181,7 +181,7 @@ func proxySourceDeadlineEvents(body, source string, peers map[string]bool, start
 	}
 	counts := map[string]int{}
 	total := 0
-	for _, line := range strings.Split(strings.TrimSpace(body), "\n") {
+	for line := range strings.SplitSeq(strings.TrimSpace(body), "\n") {
 		var event struct {
 			Time    string `json:"time"`
 			Level   string `json:"level"`

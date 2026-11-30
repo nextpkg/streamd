@@ -305,7 +305,7 @@ func (t *TsItemCache) Cleanup() {
 	clear(t.retired)
 
 	// 清理数据
-	t.tsStore.Range(func(key, value interface{}) bool {
+	t.tsStore.Range(func(key, value any) bool {
 		t.tsStore.Delete(key)
 		return true
 	})

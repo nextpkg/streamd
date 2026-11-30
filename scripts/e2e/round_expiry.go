@@ -56,7 +56,7 @@ func validateRoundExpiry(observations []callbackObservation, started int64, forc
 		case "OnRecord", "OnRecordDone":
 			location, locationOK := payload["location"].(string)
 			connection, connectionOK := payload["connInfo"].(map[string]any)
-			app := strings.Split(key, "/")[0]
+			app, _, _ := strings.Cut(key, "/")
 			if !locationOK || !connectionOK || connection["app"] != app || observation.Path != "/round" || len(payload) != 6 || path.Dir(location) != "/"+key || path.Ext(location) != "."+app || payload["filename"] != path.Base(location) {
 				return state, errors.New("invalid round recording envelope")
 			}

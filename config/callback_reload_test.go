@@ -1,7 +1,6 @@
 package config
 
 import (
-	"context"
 	"encoding/json"
 	"os"
 	"path/filepath"
@@ -23,8 +22,7 @@ func TestCallbackCandidateRollbackAndRemoval(test *testing.T) {
 		}
 	}
 	write()
-	ctx, cancel := context.WithCancel(context.Background())
-	defer cancel()
+	ctx := test.Context()
 	manager, err := NewManager(ctx, filename)
 	if err != nil {
 		test.Fatal(err)

@@ -110,7 +110,7 @@ func (harness *harness) loadResult(name string) (loadResult, error) {
 		return result, errors.New("load tool data race")
 	}
 	directory := ""
-	for _, line := range strings.Split(string(body), "\n") {
+	for line := range strings.SplitSeq(string(body), "\n") {
 		if filepath.IsAbs(line) && filepath.Dir(line) == filepath.Join(harness.evidence, "tools") {
 			directory = line
 		}

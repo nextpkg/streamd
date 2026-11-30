@@ -29,8 +29,7 @@ func TestConcurrentColdViewersWaitForOriginStartup(test *testing.T) {
 	}()
 	app := test.Name()
 	config.Get().SetApp(app, &config.App{Enable: true, AppName: app, StaticPull: []string{"rtmp://" + listener.Addr().String() + "/source"}})
-	ctx, cancel := context.WithCancel(context.Background())
-	defer cancel()
+	ctx := test.Context()
 	connection := NewConn(ctx)
 	defer connection.Close()
 	var callers sync.WaitGroup
@@ -39,8 +38,7 @@ func TestConcurrentColdViewersWaitForOriginStartup(test *testing.T) {
 		writers[index] = core.NewFunnel(&takeoverTerminal{Universal: core.NewUniversal(base.NewInfo(app, "sample", true))})
 		defer writers[index].Close()
 	}
-	callers.Add(1)
-	go func() { defer callers.Done(); connection.InstallWriter(writers[0]) }()
+	callers.Go(func() { connection.InstallWriter(writers[0]) })
 	var origin net.Conn
 	select {
 	case origin = <-accepted:
@@ -50,12 +48,10 @@ func TestConcurrentColdViewersWaitForOriginStartup(test *testing.T) {
 	defer func() { _ = origin.Close() }()
 	started := make(chan struct{}, len(writers)-1)
 	for _, writer := range writers[1:] {
-		callers.Add(1)
-		go func() {
-			defer callers.Done()
+		callers.Go(func() {
 			started <- struct{}{}
 			connection.InstallWriter(writer)
-		}()
+		})
 	}
 	for range writers[1:] {
 		<-started
@@ -85,8 +81,7 @@ func TestConcurrentColdViewersWaitForOriginStartup(test *testing.T) {
 func TestOriginSingleFlightRetainsWarmStreamAndExternalIdentity(test *testing.T) {
 	app := test.Name()
 	config.Get().SetApp(app, &config.App{Enable: true, AppName: app, StaticPull: []string{"rtmp://127.0.0.1/source"}})
-	ctx, cancel := context.WithCancel(context.Background())
-	defer cancel()
+	ctx := test.Context()
 	connection := NewConn(ctx)
 	defer connection.Close()
 	entered, release := make(chan struct{}), make(chan struct{})
@@ -110,8 +105,7 @@ func TestOriginSingleFlightRetainsWarmStreamAndExternalIdentity(test *testing.T)
 		writer := core.NewFunnel(&takeoverTerminal{Universal: core.NewUniversal(base.NewInfo(app, "sample", true))})
 		writers[index] = writer
 		defer func() { writer.Close(); writer.Wait() }()
-		workers.Add(1)
-		go func() { defer workers.Done(); connection.InstallWriter(writer) }()
+		workers.Go(func() { connection.InstallWriter(writer) })
 	}
 	select {
 	case <-entered:
@@ -152,8 +146,7 @@ func TestOriginCacheReuseExpiryPolicyAndFailureCooldown(test *testing.T) {
 	app := test.Name()
 	cfg := config.Get()
 	cfg.SetApp(app, &config.App{Enable: true, AppName: app, StaticPull: []string{"rtmp://127.0.0.1/source"}})
-	ctx, cancel := context.WithCancel(context.Background())
-	defer cancel()
+	ctx := test.Context()
 	connection := NewConn(ctx)
 	defer connection.Close()
 	info := base.NewInfo(app, "sample", true)
@@ -176,7 +169,7 @@ func TestOriginCacheReuseExpiryPolicyAndFailureCooldown(test *testing.T) {
 		attempts.Add(1)
 		return nil, errors.New("injected origin failure")
 	}
-	for repeat := 0; repeat < 3; repeat++ {
+	for range 3 {
 		writer := core.NewFunnel(&takeoverTerminal{Universal: core.NewUniversal(info.Copy())})
 		connection.InstallWriter(writer)
 		writer.Close()
@@ -190,8 +183,7 @@ func TestOriginCacheReuseExpiryPolicyAndFailureCooldown(test *testing.T) {
 func TestOriginStartupCannotReplaceNewLocalPublisher(test *testing.T) {
 	app := test.Name()
 	config.Get().SetApp(app, &config.App{Enable: true, AppName: app, StaticPull: []string{"rtmp://127.0.0.1/source"}})
-	ctx, cancel := context.WithCancel(context.Background())
-	defer cancel()
+	ctx := test.Context()
 	connection := NewConn(ctx)
 	defer connection.Close()
 	entered, release, installed := make(chan struct{}), make(chan struct{}), make(chan struct{})
@@ -231,8 +223,7 @@ func TestOriginStartupCannotReplaceNewLocalPublisher(test *testing.T) {
 func TestOriginShutdownCancelsBlockedStartup(test *testing.T) {
 	app := test.Name()
 	config.Get().SetApp(app, &config.App{Enable: true, AppName: app, StaticPull: []string{"rtmp://127.0.0.1/source"}})
-	ctx, cancel := context.WithCancel(context.Background())
-	defer cancel()
+	ctx := test.Context()
 	connection := NewConn(ctx)
 	entered, installed := make(chan struct{}), make(chan struct{})
 	connection.pull = func(ctx context.Context, _ *base.Info, _ string, _ time.Duration) (base.ReadCloser, error) {
@@ -264,8 +255,7 @@ func TestOriginShutdownCancelsBlockedStartup(test *testing.T) {
 func TestOriginStartupRejectsApplicationRemovedWhileConnecting(test *testing.T) {
 	app := test.Name()
 	config.Get().SetApp(app, &config.App{Enable: true, AppName: app, StaticPull: []string{"rtmp://127.0.0.1/source"}})
-	ctx, cancel := context.WithCancel(context.Background())
-	defer cancel()
+	ctx := test.Context()
 	connection := NewConn(ctx)
 	defer connection.Close()
 	reader := &takeoverReader{Universal: core.NewUniversal(base.NewInfo(app, "sample", true)), done: make(chan struct{})}
@@ -295,8 +285,7 @@ func TestFailedOriginDoesNotLeavePlaceholderStream(test *testing.T) {
 	_ = listener.Close()
 	app := test.Name()
 	config.Get().SetApp(app, &config.App{Enable: true, AppName: app, StaticPull: []string{"rtmp://" + address + "/source"}})
-	ctx, cancel := context.WithCancel(context.Background())
-	defer cancel()
+	ctx := test.Context()
 	connection := NewConn(ctx)
 	defer connection.Close()
 	writer := core.NewFunnel(&takeoverTerminal{Universal: core.NewUniversal(base.NewInfo(app, "sample", true))})

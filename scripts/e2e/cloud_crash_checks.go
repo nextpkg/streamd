@@ -49,7 +49,7 @@ func validateCloudCrashCallbacks(observations []callbackObservation, files []str
 		case "/initial":
 			location, locationOK := payload["location"].(string)
 			connection, connectionOK := payload["connInfo"].(map[string]any)
-			app := strings.Split(key, "/")[0]
+			app, _, _ := strings.Cut(key, "/")
 			if event != "OnRecord" || !locationOK || !expectedCloud[location] || !connectionOK || connection["app"] != app || path.Dir(location) != "/"+key || path.Ext(location) != "."+app || payload["filename"] != path.Base(location) || len(payload) != 6 {
 				return nil, errors.New("paused or crashed cloud object falsely completed or changed identity")
 			}

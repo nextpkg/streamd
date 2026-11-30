@@ -182,9 +182,7 @@ func TestAdminQueryConcurrentCloseAndAdmission(test *testing.T) {
 	var workers sync.WaitGroup
 	started := make(chan struct{})
 	for range 32 {
-		workers.Add(1)
-		go func() {
-			defer workers.Done()
+		workers.Go(func() {
 			<-started
 			for range 3 {
 				response, err := server.Client().Get(server.URL + "/admin/stat/keys")
@@ -210,11 +208,13 @@ func TestAdminQueryConcurrentCloseAndAdmission(test *testing.T) {
 					test.Errorf("unexpected status %d", response.StatusCode)
 				}
 			}
-		}()
+		})
 	}
 	for range 8 {
-		workers.Add(1)
-		go func() { defer workers.Done(); <-started; admin.Close() }()
+		workers.Go(func() {
+			<-started
+			admin.Close()
+		})
 	}
 	close(started)
 	workers.Wait()
@@ -249,11 +249,9 @@ func TestAdminCloseJoinsAllAcceptedQueriesAndRejectsLateAdmission(test *testing.
 	for range 32 {
 		writer := &blockedQueryWriter{header: make(http.Header), started: make(chan struct{}), released: make(chan struct{}), interrupted: make(chan struct{})}
 		writers = append(writers, writer)
-		handlers.Add(1)
-		go func() {
-			defer handlers.Done()
+		handlers.Go(func() {
 			router.ServeHTTP(writer, httptest.NewRequest(http.MethodGet, "/admin/stat/keys", nil))
-		}()
+		})
 		select {
 		case <-writer.started:
 		case <-time.After(time.Second):
@@ -264,8 +262,7 @@ func TestAdminCloseJoinsAllAcceptedQueriesAndRejectsLateAdmission(test *testing.
 	go func() {
 		var closers sync.WaitGroup
 		for range 8 {
-			closers.Add(1)
-			go func() { defer closers.Done(); admin.Close() }()
+			closers.Go(func() { admin.Close() })
 		}
 		closers.Wait()
 		close(closed)

@@ -230,7 +230,7 @@ func (harness *harness) originMedia() (result error) {
 	}
 	address := fmt.Sprintf("rtmp://127.0.0.1:%d/origin/sample", harness.rtmpPort)
 	coldPlayers := map[string]*process{}
-	for viewer := 0; viewer < 16; viewer++ {
+	for viewer := range 16 {
 		name := fmt.Sprintf("cold-%02d-rtmp", viewer)
 		player, err := harness.originViewer(name, address, 12)
 		if err != nil {
@@ -404,7 +404,7 @@ func (harness *harness) originMedia() (result error) {
 
 func validateOriginServiceLog(body string, edge bool) (map[string]int, error) {
 	counts := map[string]int{}
-	for _, line := range strings.Split(body, "\n") {
+	for line := range strings.SplitSeq(body, "\n") {
 		if strings.TrimSpace(line) == "" {
 			continue
 		}
