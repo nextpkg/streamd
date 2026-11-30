@@ -48,8 +48,8 @@ flowchart LR
 | 数据 | 处理方式 | 原因 |
 | --- | --- | --- |
 | 普通音视频帧载荷 | 共享只读切片 | 观众数多时避免重复拷贝 |
-| AVC / AAC 序列头 | 拷贝 `Data`/`Media`（`packet/boundary.go`） | 序列头存活贯穿整条流，不能拖住推流初期的 slab 块 |
-| 已完成的 HLS TS 切片 | 拷贝为不可变快照（`hls/item/cache.go`） | TS 复用器缓冲区会被下一片复用，不能污染正在发给 HTTP 客户端的数据 |
+| AVC / AAC 序列头 | 拷贝 `Data`/`Media`（[`packet/boundary.go`](../packet/boundary.go)） | 序列头存活贯穿整条流，不能拖住推流初期的 slab 块 |
+| 已完成的 HLS TS 切片 | 拷贝为不可变快照（[`hls/item/cache.go`](../hls/item/cache.go)） | TS 复用器缓冲区会被下一片复用，不能污染正在发给 HTTP 客户端的数据 |
 | 滑出播放列表的 HLS 切片 | 转入 `retired` 短期保留 | 给刚拉完旧 m3u8 的播放器留取片窗口，过期后删除 |
 
 排查线上内存上涨时，建议同时看 Go runtime 的分配速率 / 存活堆、进程 RSS、活动流/观众/录制计数，以及容器内 tmpfs 录像和 page cache 占用。

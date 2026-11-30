@@ -20,6 +20,8 @@ make build
 ./bin/streamd -config streamd.yaml
 ```
 
+CLI flags: `-config <path>` (default `streamd.yaml`), `-check-config` (validate and exit), `-version`, `-slab-min <KiB>`, and `-slab-max <KiB>` (non-zero values override configured slab thresholds). Environment variables `STREAMD_HTTP_ADDR`, `STREAMD_RTMP_ADDR`, and `STREAMD_LOG_LEVEL` override file settings.
+
 The example configuration binds RTMP to `127.0.0.1:1935` and HTTP to `127.0.0.1:8080`, enables HLS, and leaves recording disabled.
 
 Publish to `rtmp://127.0.0.1:1935/live/sample`, then play:
@@ -50,6 +52,7 @@ Lifecycle callbacks are asynchronous, best-effort HTTP requests without a persis
 make test
 make race
 make check
+make lint
 ```
 
 Production builds use `CGO_ENABLED=0`; the race detector requires a C toolchain. FFmpeg and ffprobe are independent test tools, not runtime dependencies.
