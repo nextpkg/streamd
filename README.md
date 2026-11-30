@@ -12,7 +12,7 @@ Streamd is a pure-Go streaming service with RTMP publishing and playback, HTTP-F
 
 ## Quick start
 
-Build with Go 1.26 or newer:
+Build with Go 1.27.4 or newer:
 
 ```sh
 make build

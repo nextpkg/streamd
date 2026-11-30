@@ -10,7 +10,6 @@ import (
 
 type blockingUploadDriver struct {
 	release chan struct{}
-	once    sync.Once
 	mu      sync.Mutex
 	uploads [][]byte
 	done    bool
