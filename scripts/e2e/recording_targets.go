@@ -88,7 +88,7 @@ func validateRecordingTargetCallbacks(observations []callbackObservation, files 
 		if !exists || !keyOK || (key != "flv/sample" && key != "ts/sample") || !locationOK || !strings.HasPrefix(location, "/"+key+"/") || !timeOK || occur < float64(started) || occur > float64(observation.Received) || !eventOK || (event != "OnRecord" && event != "OnRecordDone") || !connectionOK || connection["app"] != strings.Split(key, "/")[0] || len(payload) != 6 || payload["filename"] != path.Base(location) || observation.Status != http.StatusOK {
 			return nil, errors.New("recording target callback identity, time or envelope mismatch")
 		}
-		format := strings.Split(key, "/")[0]
+		format, _, _ := strings.Cut(key, "/")
 		if generation.Swapped {
 			if format == "flv" {
 				format = "ts"

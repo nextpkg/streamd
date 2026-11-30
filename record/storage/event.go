@@ -36,7 +36,7 @@ func FireEvent(eventName, eventURL, eventKey string, conn *base.ConnectInfo) Eve
 	return func(location string) {
 		filename := path.Base(location)
 		eventOccur := time.Now().UnixNano() / int64(time.Millisecond)
-		data, err := json.Marshal(map[string]interface{}{
+		data, err := json.Marshal(map[string]any{
 			"event":    eventName,
 			"occur":    eventOccur,
 			"key":      eventKey,

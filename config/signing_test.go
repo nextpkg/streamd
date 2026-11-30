@@ -54,13 +54,13 @@ func TestSignatureConcurrentRotation(t *testing.T) {
 	workers.Add(2)
 	go func() {
 		defer workers.Done()
-		for index := 0; index < 100; index++ {
+		for index := range 100 {
 			set.Update(strconv.Itoa(index), 60)
 		}
 	}()
 	go func() {
 		defer workers.Done()
-		for index := 0; index < 100; index++ {
+		for range 100 {
 			if status := set.Check("live/sample", "forged", "1"); status != http.StatusForbidden {
 				t.Errorf("forged token accepted during rotation: %d", status)
 			}

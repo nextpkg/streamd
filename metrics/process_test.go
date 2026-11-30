@@ -22,7 +22,7 @@ func TestProcessResourceMetrics(test *testing.T) {
 			test.Fatalf("metrics HTTP status %d", response.Code)
 		}
 		values := map[string]float64{}
-		for _, line := range strings.Split(response.Body.String(), "\n") {
+		for line := range strings.SplitSeq(response.Body.String(), "\n") {
 			fields := strings.Fields(line)
 			if len(fields) != 2 || !strings.HasPrefix(fields[0], "process_") {
 				continue

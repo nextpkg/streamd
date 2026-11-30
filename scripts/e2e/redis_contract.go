@@ -167,7 +167,7 @@ func (harness *harness) redisCacheLayouts(container *redisContainer) error {
 		}
 	}
 	pipeline := client.Pipeline()
-	for index := 0; index < 1500; index++ {
+	for index := range 1500 {
 		pipeline.Set(harness.ctx, fmt.Sprintf("/streamd/pages/channel-%04d", index), "paged-peer", 0)
 	}
 	if _, err := pipeline.Exec(harness.ctx); err != nil {
@@ -182,7 +182,7 @@ func (harness *harness) redisCacheLayouts(container *redisContainer) error {
 		return err
 	}
 	defer settings.Revoke()
-	for index := 0; index < 1500; index++ {
+	for index := range 1500 {
 		if settings.Finder.GetBackend("pages", fmt.Sprintf("channel-%04d", index)) != "paged-peer" {
 			return fmt.Errorf("redis SCAN lost channel %d", index)
 		}
@@ -192,7 +192,7 @@ func (harness *harness) redisCacheLayouts(container *redisContainer) error {
 		return err
 	}
 	readCalls := func(info string) int {
-		for _, line := range strings.Split(info, "\n") {
+		for line := range strings.SplitSeq(info, "\n") {
 			if strings.HasPrefix(line, "cmdstat_scan:") {
 				var count int
 				_, _ = fmt.Sscanf(line, "cmdstat_scan:calls=%d,", &count)

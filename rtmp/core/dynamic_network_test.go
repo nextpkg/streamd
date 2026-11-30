@@ -18,18 +18,14 @@ func relayPeer(test *testing.T) (string, <-chan error) {
 	finished := make(chan error, 4)
 	var connections sync.Map
 	var workers sync.WaitGroup
-	workers.Add(1)
-	go func() {
-		defer workers.Done()
+	workers.Go(func() {
 		for {
 			connection, err := listener.Accept()
 			if err != nil {
 				return
 			}
 			connections.Store(connection, true)
-			workers.Add(1)
-			go func() {
-				defer workers.Done()
+			workers.Go(func() {
 				defer connections.Delete(connection)
 				defer func() { _ = connection.Close() }()
 				_ = connection.SetDeadline(time.Now().Add(3 * time.Second))
@@ -46,9 +42,9 @@ func relayPeer(test *testing.T) (string, <-chan error) {
 					err = server.Read(&ChunkStream{})
 				}
 				finished <- err
-			}()
+			})
 		}
-	}()
+	})
 	test.Cleanup(func() {
 		_ = listener.Close()
 		connections.Range(func(key, _ any) bool {

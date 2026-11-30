@@ -37,7 +37,7 @@ func (rw *ReadWriter) ReadUintBE(n int) (uint32, error) {
 
 	// 读取n个字节, 以大端的形式保持到uint32中
 	ret := uint32(0)
-	for i := 0; i < n; i++ {
+	for range n {
 		b, err := rw.ReadByte()
 		if err != nil {
 			return 0, err
@@ -58,7 +58,7 @@ func (rw *ReadWriter) ReadUintLE(n int) (uint32, error) {
 
 	// 读取n个字节, 以小端的形式保持到uint32中
 	ret := uint32(0)
-	for i := 0; i < n; i++ {
+	for i := range n {
 		b, err := rw.ReadByte()
 		if err != nil {
 			return 0, err
@@ -80,7 +80,7 @@ func (rw *ReadWriter) WriteUintBE(v uint32, n int) error {
 	}
 
 	// 将v以大端的形式, 写入n个字节到缓冲中
-	for i := 0; i < n; i++ {
+	for i := range n {
 		b := byte(v>>uint32((n-i-1)<<3)) & 0xff
 
 		err := rw.WriteByte(b)
@@ -100,7 +100,7 @@ func (rw *ReadWriter) WriteUintLE(v uint32, n int) error {
 	}
 
 	// 将v以小端的形式, 写入n个字节到缓冲中
-	for i := 0; i < n; i++ {
+	for range n {
 		b := byte(v) & 0xff
 
 		err := rw.WriteByte(b)

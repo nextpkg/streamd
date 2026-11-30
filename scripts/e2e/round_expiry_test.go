@@ -12,7 +12,7 @@ func roundExpiryFixture(finished bool) ([]callbackObservation, []string) {
 	tails := []string{}
 	for _, app := range []string{"flv", "ts"} {
 		observations = append(observations, callbackObservation{Path: "/publication", Received: 1720000000100, Status: 200, Payload: map[string]any{"event": "OnPublish", "key": app + "/sample", "occur": float64(1720000000000)}})
-		for index := 0; index < 5; index++ {
+		for index := range 5 {
 			bucket := int64(1720000000 + index*8)
 			location := fmt.Sprintf("/%s/sample/%d.%s", app, bucket, app)
 			for _, event := range []string{"OnRecord", "OnRecordDone"} {

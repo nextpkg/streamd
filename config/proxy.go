@@ -51,7 +51,7 @@ func (c *Proxy) validate() error {
 	if c.Prefix == "" {
 		return errors.New("empty proxy prefix")
 	}
-	for _, segment := range strings.Split(strings.Trim(c.Prefix, "/"), "/") {
+	for segment := range strings.SplitSeq(strings.Trim(c.Prefix, "/"), "/") {
 		if segment == "" || segment == "." || segment == ".." {
 			return errors.New("proxy prefix requires non-empty path segments without dot segments")
 		}

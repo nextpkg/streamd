@@ -283,7 +283,7 @@ func (c *ConnClient) Play() error {
 	return nil
 }
 
-func (c *ConnClient) strCmd(v interface{}) error {
+func (c *ConnClient) strCmd(v any) error {
 	str := v.(string)
 
 	switch c.current {
@@ -300,7 +300,7 @@ func (c *ConnClient) strCmd(v interface{}) error {
 	return nil
 }
 
-func (c *ConnClient) intCmd(k int, v interface{}) error {
+func (c *ConnClient) intCmd(k int, v any) error {
 	id := int(v.(float64))
 
 	switch c.current {
@@ -322,7 +322,7 @@ func (c *ConnClient) intCmd(k int, v interface{}) error {
 	return nil
 }
 
-func (c *ConnClient) objCmd(v interface{}) error {
+func (c *ConnClient) objCmd(v any) error {
 	property, ok := v.(amf.Object)
 	if !ok {
 		return ErrRspFailed
@@ -378,7 +378,7 @@ func (c *ConnClient) recvCmdMsg() error {
 			return err
 		}
 
-		var cmd []interface{}
+		var cmd []any
 
 		// 只处理指令消息
 		// 客户端发送这些消息来完成连接、创建流、发布、播放、暂停等操作
@@ -420,7 +420,7 @@ func (c *ConnClient) recvCmdMsg() error {
 }
 
 // 构造并发送命令消息，CSID:3，消息类型: 20
-func (c *ConnClient) sendCmdMsg(args ...interface{}) error {
+func (c *ConnClient) sendCmdMsg(args ...any) error {
 	command := bytes.NewBuffer(nil)
 
 	// 使用AMF0编码

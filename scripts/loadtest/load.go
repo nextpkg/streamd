@@ -118,9 +118,7 @@ func runLoad(ctx context.Context, settings options, directory string) ([]clientR
 	results := make([]clientResult, settings.concurrency)
 	var workers sync.WaitGroup
 	for index := range results {
-		workers.Add(1)
-		go func() {
-			defer workers.Done()
+		workers.Go(func() {
 			results[index].Index = index + 1
 			delay := time.Duration(0)
 			if settings.stagger > 0 {
@@ -153,7 +151,7 @@ func runLoad(ctx context.Context, settings options, directory string) ([]clientR
 			if !results[index].Passed {
 				cancel(fmt.Errorf("client %d: %s", index+1, results[index].Error))
 			}
-		}()
+		})
 	}
 	workers.Wait()
 	return results, context.Cause(ctx)

@@ -40,13 +40,13 @@ type Conn struct {
 	/**
 	RTMP 确认窗口以字节计；窗口大小与已确认字节数分别保存。
 	*/
-	windowAckSize       uint32 // 本地确认窗口（字节）
-	remoteWindowAckSize uint32 // 对端要求的 ACK 发送阈值（字节）
-	received            uint32 // 已接收的字节数(大于0xf0000000则归零)
-	ackReceived         uint32 // 当前 ACK 周期计数；setPeerBandwidth 也会更新此值
-	sent                uint32 // 已发送的字节数(大于0xf0000000则归零)
-	ackSent             uint32 // 对端 ACK 消息携带的计数
-	bandwidthLimitType  byte   // 带宽限制类型
+	windowAckSize       uint32        // 本地确认窗口（字节）
+	remoteWindowAckSize uint32        // 对端要求的 ACK 发送阈值（字节）
+	received            uint32        // 已接收的字节数(大于0xf0000000则归零)
+	ackReceived         uint32        // 当前 ACK 周期计数；setPeerBandwidth 也会更新此值
+	sent                uint32        // 已发送的字节数(大于0xf0000000则归零)
+	ackSent             atomic.Uint32 // 对端 ACK 消息携带的计数
+	bandwidthLimitType  byte          // 带宽限制类型
 	option              option
 	rw                  *ReadWriter             // 网络缓冲
 	slab                *Slab                   // chunk内存分配器
@@ -108,7 +108,7 @@ func (c *Conn) Read(cs *ChunkStream) error {
 func (c *Conn) Write(cs *ChunkStream) error {
 	if false {
 		// 此 ACK 丢包分支当前禁用。
-		ackSent := atomic.LoadUint32(&c.ackSent)
+		ackSent := c.ackSent.Load()
 
 		// 为避免客户端一直接收不过来，这里采用了丢包的策略
 		if c.sent > c.windowAckSize && c.sent > 3*ackSent {
@@ -312,7 +312,7 @@ func (c *Conn) handleControlMsg(cs *ChunkStream) bool {
 			logging.Errorf("incomplete ack message, length=%d", len(cs.data))
 			return true
 		}
-		atomic.StoreUint32(&c.ackSent, binary.BigEndian.Uint32(cs.data))
+		c.ackSent.Store(binary.BigEndian.Uint32(cs.data))
 		return true
 	case idUser:
 		c.handleUserMsg(cs)

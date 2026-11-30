@@ -73,7 +73,7 @@ func (progress *stabilityProgress) read(filename string) (int, error) {
 	if boundary < 0 {
 		return progress.frames, nil
 	}
-	for _, line := range strings.Split(text[:boundary], "\n") {
+	for line := range strings.SplitSeq(text[:boundary], "\n") {
 		if line == "progress=end" {
 			progress.ended = true
 		}

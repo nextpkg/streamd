@@ -133,7 +133,7 @@ func TestConcurrentMetricsCannotResurrectRetiredCluster(test *testing.T) {
 	registry.SetCluster("final")
 	registry.Counter("live", "stream", RecordingSize, 3)
 	body := metricText(registry)
-	for _, line := range strings.Split(body, "\n") {
+	for line := range strings.SplitSeq(body, "\n") {
 		if strings.Contains(line, "cluster=") && !strings.Contains(line, `cluster="final"`) {
 			test.Fatal("retired cluster resurrected after concurrent updates")
 		}

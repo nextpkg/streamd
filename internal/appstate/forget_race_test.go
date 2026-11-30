@@ -11,14 +11,14 @@ func TestForgetConcurrentWithBackgroundFailureDoesNotLeak(t *testing.T) {
 	const stream = "live/forget-race"
 	const owner = "owner-1"
 
-	for i := 0; i < 200; i++ {
+	for i := range 200 {
 		Start("hls", stream, owner, 1, "active")
 
 		var wg sync.WaitGroup
 		wg.Add(2)
 		go func() {
 			defer wg.Done()
-			for j := 0; j < 20; j++ {
+			for range 20 {
 				ReportBackgroundFailure("hls", stream, owner)
 			}
 		}()

@@ -1,7 +1,6 @@
 package rtmp
 
 import (
-	"context"
 	"io"
 	"sync"
 	"testing"
@@ -37,8 +36,7 @@ func (terminal *takeoverTerminal) Write(frame *packet.Packet) error { return nil
 func TestConcurrentPublishersTransferOneWriterAndReleaseOldReaders(t *testing.T) {
 	app := t.Name()
 	config.Get().SetApp(app, &config.App{Enable: true, AppName: app})
-	ctx, cancel := context.WithCancel(context.Background())
-	defer cancel()
+	ctx := t.Context()
 	connection := NewConn(ctx)
 	defer connection.Close()
 	makeReader := func() *takeoverReader {
@@ -51,11 +49,10 @@ func TestConcurrentPublishersTransferOneWriterAndReleaseOldReaders(t *testing.T)
 	connection.InstallWriter(writer)
 	readers := []*takeoverReader{initial}
 	var workers sync.WaitGroup
-	for index := 0; index < 12; index++ {
+	for range 12 {
 		reader := makeReader()
 		readers = append(readers, reader)
-		workers.Add(1)
-		go func() { defer workers.Done(); connection.InstallReader(reader) }()
+		workers.Go(func() { connection.InstallReader(reader) })
 	}
 	workers.Wait()
 	closed := 0

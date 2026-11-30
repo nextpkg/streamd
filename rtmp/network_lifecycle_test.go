@@ -121,7 +121,7 @@ func TestRTMPCommandNegotiationHasAbsoluteTimeout(test *testing.T) {
 func TestConnCloseOwnsListenerAndJoinsPendingHandlers(test *testing.T) {
 	connection, listener := lifecycleListener(test)
 	var peers []net.Conn
-	for index := 0; index < 8; index++ {
+	for index := range 8 {
 		peers = append(peers, lifecyclePeer(test, listener, index%2 == 0))
 	}
 	server := connection.servers[0]
@@ -139,9 +139,8 @@ func TestConnCloseOwnsListenerAndJoinsPendingHandlers(test *testing.T) {
 		time.Sleep(time.Millisecond)
 	}
 	var callers sync.WaitGroup
-	for index := 0; index < 16; index++ {
-		callers.Add(1)
-		go func() { defer callers.Done(); connection.Close() }()
+	for range 16 {
+		callers.Go(func() { connection.Close() })
 	}
 	done := make(chan struct{})
 	go func() { callers.Wait(); close(done) }()
@@ -267,7 +266,7 @@ func TestRTMPRejectedHandshakeReleasesPendingSlot(test *testing.T) {
 
 func TestConnImmediateCloseCannotLeaveListenerStarting(test *testing.T) {
 	lifecycleConfiguration(test)
-	for attempt := 0; attempt < 32; attempt++ {
+	for range 32 {
 		connection := NewConn(context.Background())
 		listener, err := connection.StartRTMP()
 		if err != nil {

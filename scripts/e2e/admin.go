@@ -7,6 +7,7 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"maps"
 	"net"
 	"net/http"
 	"net/http/httptest"
@@ -318,9 +319,7 @@ func (harness *harness) adminStatistics() error {
 		if err != nil {
 			return err
 		}
-		for name, child := range group {
-			players[name] = child
-		}
+		maps.Copy(players, group)
 	}
 	watch := harness.watchPlayback(players)
 	defer watch.cancel()
@@ -377,7 +376,7 @@ func (harness *harness) adminStatistics() error {
 		}
 		clients = append(clients, client)
 	}
-	for index := 0; index < 2; index++ {
+	for index := range 2 {
 		harness.settings.Application[index].HLS.PlaylistLength = 4
 	}
 	if err := harness.commit("admin-queries-and-callback-failures-with-live-reload", nil); err != nil {
@@ -505,7 +504,7 @@ func (harness *harness) adminStatistics() error {
 	}
 	observedFailures := 0
 	warnings := []string{}
-	for _, line := range strings.Split(strings.TrimSpace(string(body)), "\n") {
+	for line := range strings.SplitSeq(strings.TrimSpace(string(body)), "\n") {
 		var event struct{ Level, Msg string }
 		if err := json.Unmarshal([]byte(line), &event); err != nil {
 			return err

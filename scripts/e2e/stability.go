@@ -270,7 +270,7 @@ observation:
 	if err != nil {
 		return err
 	}
-	for _, line := range strings.Split(strings.TrimSpace(string(body)), "\n") {
+	for line := range strings.SplitSeq(strings.TrimSpace(string(body)), "\n") {
 		var event struct{ Level string }
 		if err := json.Unmarshal([]byte(line), &event); err != nil {
 			return err

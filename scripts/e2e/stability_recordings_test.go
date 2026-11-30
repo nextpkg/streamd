@@ -10,7 +10,7 @@ func TestStabilityRecordingFrames(t *testing.T) {
 	var packets []stabilityVideoPacket
 	for loop := int64(0); ; loop++ {
 		finished := false
-		for frame := int64(0); frame < 150; frame++ {
+		for frame := range int64(150) {
 			dts := loop*6037 + frame*40
 			if len(packets) == 179893 {
 				finished = true

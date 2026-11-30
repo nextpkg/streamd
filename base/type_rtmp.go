@@ -19,9 +19,9 @@ type ConnectInfo struct {
 
 // PublishInfo "Publish"指令
 type PublishInfo struct {
-	Name     string                 // 发布流的名称
-	Type     string                 // 发布流的类型, 设置为"live", "record", "append"
-	MetaData map[string]interface{} // 发布流的元数据
+	Name     string         // 发布流的名称
+	Type     string         // 发布流的类型, 设置为"live", "record", "append"
+	MetaData map[string]any // 发布流的元数据
 }
 
 // InfoBaser 提供流描述信息。

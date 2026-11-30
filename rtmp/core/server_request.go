@@ -10,7 +10,7 @@ import (
 	"github.com/nextpkg/streamd/internal/logging"
 )
 
-func (s *ConnServer) connectMsg(cs *ChunkStream, cmd []interface{}) error {
+func (s *ConnServer) connectMsg(cs *ChunkStream, cmd []any) error {
 
 	if len(cmd) <= 2 {
 		return fmt.Errorf("incomplete connect command,length=%d", len(cmd))
@@ -40,7 +40,7 @@ func (s *ConnServer) connectMsg(cs *ChunkStream, cmd []interface{}) error {
 	return nil
 }
 
-func (s *ConnServer) createStreamMsg(cs *ChunkStream, cmd []interface{}) error {
+func (s *ConnServer) createStreamMsg(cs *ChunkStream, cmd []any) error {
 
 	if len(cmd) <= 1 {
 		return fmt.Errorf("incomplete createStream command,length=%d", len(cmd))
@@ -62,7 +62,7 @@ func (s *ConnServer) createStreamMsg(cs *ChunkStream, cmd []interface{}) error {
 	return nil
 }
 
-func (s *ConnServer) publishMsg(cs *ChunkStream, cmd []interface{}) error {
+func (s *ConnServer) publishMsg(cs *ChunkStream, cmd []any) error {
 
 	if len(cmd) <= 3 {
 		return fmt.Errorf("incomplete publish command,length=%d", len(cmd))
@@ -90,7 +90,7 @@ func (s *ConnServer) publishMsg(cs *ChunkStream, cmd []interface{}) error {
 	return nil
 }
 
-func (s *ConnServer) playMsg(cs *ChunkStream, cmd []interface{}) error {
+func (s *ConnServer) playMsg(cs *ChunkStream, cmd []any) error {
 
 	if len(cmd) <= 3 {
 		return fmt.Errorf("incomplete play command,length=%d", len(cmd))
@@ -119,7 +119,7 @@ func (s *ConnServer) playMsg(cs *ChunkStream, cmd []interface{}) error {
 	return nil
 }
 
-func (s *ConnServer) getStreamLengthMsg(cs *ChunkStream, cmd []interface{}) error {
+func (s *ConnServer) getStreamLengthMsg(cs *ChunkStream, cmd []any) error {
 
 	if len(cmd) <= 1 {
 		return fmt.Errorf("incomplete getStreamLength command,length=%d", len(cmd))
@@ -141,7 +141,7 @@ func (s *ConnServer) getStreamLengthMsg(cs *ChunkStream, cmd []interface{}) erro
 	return nil
 }
 
-func (s *ConnServer) deleteStreamMsg(cmd []interface{}) error {
+func (s *ConnServer) deleteStreamMsg(cmd []any) error {
 
 	if len(cmd) <= 1 {
 		return errutil.New("incomplete deleteStream command")
@@ -157,7 +157,7 @@ func (s *ConnServer) deleteStreamMsg(cmd []interface{}) error {
 	return nil
 }
 
-func (s *ConnServer) fcUnPublishMsg(cmd []interface{}) error {
+func (s *ConnServer) fcUnPublishMsg(cmd []any) error {
 
 	if len(cmd) <= 1 {
 		return fmt.Errorf("incomplete FCUnpublish command,length=%d", len(cmd))
@@ -297,7 +297,7 @@ func (s *ConnServer) handleDataMsg(cs *ChunkStream) error {
 	return nil
 }
 
-func (s *ConnServer) handleSetDataFrame(args []interface{}) error {
+func (s *ConnServer) handleSetDataFrame(args []any) error {
 	subCmd, ok := args[0].(string)
 	if !ok {
 		return errutil.New("invalid sub command name format")

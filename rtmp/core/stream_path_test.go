@@ -11,7 +11,7 @@ import (
 
 func TestMalformedStreamCommandsRejectBeforeResponse(test *testing.T) {
 	for _, method := range []string{Publish, Play} {
-		for _, arguments := range [][]interface{}{
+		for _, arguments := range [][]any{
 			{method, float64(0), nil},
 			{method, float64(0), nil, float64(1)},
 			{method, float64(0), nil, "../other/sample"},
@@ -29,9 +29,9 @@ func TestMalformedStreamCommandsRejectBeforeResponse(test *testing.T) {
 			}
 		}
 	}
-	for _, properties := range []interface{}{nil, "live", amf.Object{}, amf.Object{"app": float64(1)}, amf.Object{"app": ".."}} {
+	for _, properties := range []any{nil, "live", amf.Object{}, amf.Object{"app": float64(1)}, amf.Object{"app": ".."}} {
 		server := &ConnServer{}
-		if err := server.connectMsg(&ChunkStream{}, []interface{}{Connect, float64(1), properties}); err == nil {
+		if err := server.connectMsg(&ChunkStream{}, []any{Connect, float64(1), properties}); err == nil {
 			test.Fatalf("malformed connect accepted: %#v", properties)
 		}
 	}
@@ -99,7 +99,7 @@ func TestPlayNameComesFromStreamArgument(test *testing.T) {
 	go func() { defer close(done); _, _ = io.Copy(io.Discard, clientSide) }()
 	defer func() { _ = serverSide.Close(); <-done }()
 	server := NewConnServer(NewConn(serverSide, ConnBufSize), 128)
-	if err := server.playMsg(&ChunkStream{csid: 3, streamID: 1}, []interface{}{Play, float64(0), nil, "camera/front", "../other/sample"}); err != nil {
+	if err := server.playMsg(&ChunkStream{csid: 3, streamID: 1}, []any{Play, float64(0), nil, "camera/front", "../other/sample"}); err != nil {
 		test.Fatal(err)
 	}
 	if server.publish.Name != "camera/front" {

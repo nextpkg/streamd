@@ -42,9 +42,7 @@ func newOriginProxy(ctx context.Context, upstream string, blocked bool) (*origin
 	if !blocked {
 		proxy.open()
 	}
-	proxy.workers.Add(1)
-	go func() {
-		defer proxy.workers.Done()
+	proxy.workers.Go(func() {
 		for {
 			connection, err := listener.Accept()
 			if err != nil {
@@ -58,7 +56,7 @@ func newOriginProxy(ctx context.Context, upstream string, blocked bool) (*origin
 			proxy.workers.Add(1)
 			go proxy.forward(connection)
 		}
-	}()
+	})
 	return proxy, nil
 }
 

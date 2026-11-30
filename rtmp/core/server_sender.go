@@ -8,7 +8,7 @@ import (
 )
 
 // 构造命令消息
-func (s *ConnServer) sendCmdMsg(csid, streamID uint32, args ...interface{}) error {
+func (s *ConnServer) sendCmdMsg(csid, streamID uint32, args ...any) error {
 
 	cs := &ChunkStream{
 		format:    0,
@@ -22,7 +22,7 @@ func (s *ConnServer) sendCmdMsg(csid, streamID uint32, args ...interface{}) erro
 }
 
 // 构造数据消息
-func (s *ConnServer) sendDataMsg(csid, streamID uint32, args ...interface{}) error {
+func (s *ConnServer) sendDataMsg(csid, streamID uint32, args ...any) error {
 
 	cs := &ChunkStream{
 		format:    0,
@@ -36,7 +36,7 @@ func (s *ConnServer) sendDataMsg(csid, streamID uint32, args ...interface{}) err
 }
 
 // 使用AMF0格式发送命令消息
-func (s *ConnServer) sendMsg(cs *ChunkStream, args ...interface{}) error {
+func (s *ConnServer) sendMsg(cs *ChunkStream, args ...any) error {
 
 	command := bytes.NewBuffer(nil)
 

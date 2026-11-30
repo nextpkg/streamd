@@ -119,7 +119,7 @@ func (harness *harness) rtmpLifecycle() (failure error) {
 		return err
 	}
 	baselineSamples := []int{baseline}
-	for sample := 0; sample < 4; sample++ {
+	for range 4 {
 		if err := harness.sleep(50 * time.Millisecond); err != nil {
 			return err
 		}
@@ -137,7 +137,7 @@ func (harness *harness) rtmpLifecycle() (failure error) {
 			_ = peer.Close()
 		}
 	}()
-	for index := 0; index < 8; index++ {
+	for range 8 {
 		peer, err := harness.pendingRTMP(true)
 		if err != nil {
 			return err
@@ -229,7 +229,7 @@ func (harness *harness) rtmpLifecycle() (failure error) {
 			return fmt.Errorf("publisher %s missing from service at shutdown: %+v %v", app, publication, err)
 		}
 	}
-	for index := 0; index < 8; index++ {
+	for index := range 8 {
 		peer, err := harness.pendingRTMP(index%2 == 0)
 		if err != nil {
 			return err
@@ -295,7 +295,7 @@ func (harness *harness) rtmpLifecycle() (failure error) {
 	if err != nil {
 		return err
 	}
-	for _, line := range strings.Split(strings.TrimSpace(string(body)), "\n") {
+	for line := range strings.SplitSeq(strings.TrimSpace(string(body)), "\n") {
 		var event struct {
 			Level   string `json:"level"`
 			Message string `json:"msg"`

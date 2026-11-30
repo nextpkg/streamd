@@ -49,7 +49,7 @@ func TestConfigCloseWithFullUploadQueueDoesNotAbortTail(t *testing.T) {
 
 	// Fill 1 active upload + all ioChanSize (4) channel slots + 1 non-empty tail buffer.
 	fullBlock := make([]byte, blockSize)
-	for i := 0; i < ioChanSize+1; i++ {
+	for range ioChanSize + 1 {
 		require.NoError(t, cfg.Write(fullBlock))
 	}
 	require.NoError(t, cfg.Write([]byte("tail-bytes")))

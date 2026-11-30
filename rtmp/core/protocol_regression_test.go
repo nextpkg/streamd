@@ -151,7 +151,7 @@ func TestFinishPlaybackAndDeleteStreamNoDataRace(t *testing.T) {
 	done := make(chan struct{})
 	go func() {
 		defer close(done)
-		_ = server.deleteStreamMsg([]interface{}{DeleteStream, float64(0), nil, float64(1)})
+		_ = server.deleteStreamMsg([]any{DeleteStream, float64(0), nil, float64(1)})
 	}()
 	_ = server.FinishPlayback()
 	<-done

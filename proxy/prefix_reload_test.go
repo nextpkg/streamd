@@ -204,11 +204,9 @@ func TestProxyPrefixReloadDoesNotRaceWithIssuedRequests(test *testing.T) {
 	client := proxyClient(test)
 	failures := make(chan error, 8)
 	var readers sync.WaitGroup
-	for worker := 0; worker < 8; worker++ {
-		readers.Add(1)
-		go func() {
-			defer readers.Done()
-			for request := 0; request < 50; request++ {
+	for range 8 {
+		readers.Go(func() {
+			for range 50 {
 				response, err := client.Get(server.URL + "/before/hls/live/sample/1.ts")
 				if err != nil {
 					failures <- err
@@ -221,9 +219,9 @@ func TestProxyPrefixReloadDoesNotRaceWithIssuedRequests(test *testing.T) {
 					return
 				}
 			}
-		}()
+		})
 	}
-	for revision := 0; revision < 20; revision++ {
+	for revision := range 20 {
 		if err := reload(config.Proxy{Prefix: fmt.Sprintf("after/%d", revision)}); err != nil {
 			test.Error(err)
 			break

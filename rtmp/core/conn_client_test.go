@@ -46,9 +46,7 @@ func TestNewConnClient(t *testing.T) {
 	}
 
 	wg := &sync.WaitGroup{}
-	wg.Add(1)
-	go func() {
-		defer wg.Done()
+	wg.Go(func() {
 
 		at.Nil(client.Connect())
 		at.Nil(client.CreateStream())
@@ -57,7 +55,7 @@ func TestNewConnClient(t *testing.T) {
 		at.Nil(client.Connect())
 		at.Nil(client.CreateStream())
 		at.Nil(client.Publish())
-	}()
+	})
 
 	at.Nil(server.CommandLinkup())
 	server.done = false

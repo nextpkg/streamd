@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"maps"
 	"net/http"
 	"os"
 	"path/filepath"
@@ -207,9 +208,7 @@ func (harness *harness) republishWithCallbacks(callbacks *combinationReceiver, e
 		if err != nil {
 			return err
 		}
-		for name, child := range group {
-			players[name] = child
-		}
+		maps.Copy(players, group)
 	}
 	for generation, fixture := range []string{"bframes", "regular"} {
 		generation++

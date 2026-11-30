@@ -17,7 +17,7 @@ func TestReloadDeduplicatesCanonicalConfiguration(t *testing.T) {
 	require.NoError(t, err)
 	defer Get().Revoke()
 	previous := Get()
-	for index := 0; index < 20; index++ {
+	for range 20 {
 		require.NoError(t, manager.Reload())
 		require.Same(t, previous, Get())
 		require.Equal(t, uint64(1), manager.Version())

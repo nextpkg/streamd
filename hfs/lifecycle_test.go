@@ -65,7 +65,7 @@ func TestRejectedHTTPFLVDoesNotPoisonKeepAlive(test *testing.T) {
 	defer server.Close()
 	client := server.Client()
 	client.Timeout = time.Second
-	for repeat := 0; repeat < 256; repeat++ {
+	for repeat := range 256 {
 		for _, sample := range []struct{ location, body string }{{"/hfs/origin/sample.flv", ""}, {"/ready", "ready"}} {
 			response, err := client.Get(server.URL + sample.location)
 			if err != nil {

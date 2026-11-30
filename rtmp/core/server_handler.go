@@ -11,7 +11,7 @@ import (
 // 客户端向服务器发送 publish 命令用来发布带有名字的流。
 // 任何客户端都可以使用这个 名字播放这个流和接收发布的音频，视频和数据信息
 // 格式: <命令名称: publish>,<事务ID: 0>,<命令对象: nil>,<发布流名称>,<发布流类型>
-func (s *ConnServer) handlePublish(args []interface{}) error {
+func (s *ConnServer) handlePublish(args []any) error {
 
 	for k, v := range args {
 		switch v := v.(type) {
@@ -42,7 +42,7 @@ func (s *ConnServer) handlePublish(args []interface{}) error {
 
 // 客户端发送个命令给服务器用以播放一个流。
 // 格式: <命令名称: play>,<事务ID: 0>,<命令对象: nil>,<流名称: string>,<起始时间: number>,<可选回放时间段: number>
-func (s *ConnServer) handlePlay(args []interface{}) error {
+func (s *ConnServer) handlePlay(args []any) error {
 
 	for k, v := range args {
 		switch v := v.(type) {
@@ -95,7 +95,7 @@ func (s *ConnServer) handlePlay(args []interface{}) error {
 
 // 获取指定视频的长度
 // 格式: <命令名称: getStreamLength>,<事务ID: number>,<发布流名称>
-func (s *ConnServer) handleGetStreamLength(args []interface{}) error {
+func (s *ConnServer) handleGetStreamLength(args []any) error {
 
 	for _, v := range args {
 		switch v := v.(type) {
@@ -114,7 +114,7 @@ func (s *ConnServer) handleGetStreamLength(args []interface{}) error {
 // 客户端发送这个命令去创建一个用于消息通信的逻辑通道
 // 音频、视频和metadata都是通过使用 createStream 命令创建的流通道进行传输的
 // 格式: <命令名称: createStream>,<事务ID: number>,<命令对象: object>
-func (s *ConnServer) handleCreateStream(args []interface{}) error {
+func (s *ConnServer) handleCreateStream(args []any) error {
 
 	for _, v := range args {
 		switch v := v.(type) {
@@ -130,7 +130,7 @@ func (s *ConnServer) handleCreateStream(args []interface{}) error {
 	return nil
 }
 
-func (s *ConnServer) connectCommandMsg(v interface{}) error {
+func (s *ConnServer) connectCommandMsg(v any) error {
 
 	property, ok := v.(amf.Object)
 	if !ok {
@@ -233,7 +233,7 @@ func (s *ConnServer) connectCommandMsg(v interface{}) error {
 // 解析客户端发过来的connect指令
 // 客户端发送连接命令给服务器去请求连接服务器上的一个应用实例
 // 消息格式: <命令名称: connect>,<事务ID: number>,<命令对象: object>,<可选用户参数: object>
-func (s *ConnServer) handleConnect(args []interface{}) error {
+func (s *ConnServer) handleConnect(args []any) error {
 
 	for k, v := range args {
 		switch v := v.(type) {
@@ -267,7 +267,7 @@ func (s *ConnServer) handleConnect(args []interface{}) error {
 
 // 解析客户端发过来的fcUnpublish指令
 // 消息格式: <命令名称: FCUnpublish>,<事务ID: number>,<命令对象: nil>,<流名称: string>
-func (s *ConnServer) handleFcunpublish(args []interface{}) error {
+func (s *ConnServer) handleFcunpublish(args []any) error {
 
 	for _, v := range args {
 		switch v := v.(type) {
@@ -287,7 +287,7 @@ func (s *ConnServer) handleFcunpublish(args []interface{}) error {
 
 // 解析客户端发过来的deleteStream指令，不需要响应客户端
 // 格式：<命令名称: deleteStream>,<事务ID: 0>,<命令对象: nil>,<流ID: number>
-func (s *ConnServer) handleDeleteStream(args []interface{}) error {
+func (s *ConnServer) handleDeleteStream(args []any) error {
 
 	for k, v := range args {
 		switch v := v.(type) {

@@ -4,6 +4,7 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"maps"
 	"net"
 	"net/http"
 	"path/filepath"
@@ -161,9 +162,7 @@ func (harness *harness) applicationLifecycle() error {
 		if err != nil {
 			return err
 		}
-		for name, child := range group {
-			addedPlayers[name] = child
-		}
+		maps.Copy(addedPlayers, group)
 	}
 	if err := harness.finishPlayers(addedPlayers, 275); err != nil {
 		return err

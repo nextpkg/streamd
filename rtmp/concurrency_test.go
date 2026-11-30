@@ -40,16 +40,14 @@ func TestConcurrentWriterRegistrationAndStatistics(t *testing.T) {
 	connection := &Conn{}
 	connection.stream.Store(stream.info.Key, stream)
 	var workers sync.WaitGroup
-	for index := 0; index < 64; index++ {
-		workers.Add(1)
-		go func() {
-			defer workers.Done()
+	for range 64 {
+		workers.Go(func() {
 			writer := &idleWriter{Active: base.NewRwAlive(), info: base.NewInfo("concurrent", "sample", true)}
 			if err := stream.addWriter(defaultStreamWriter(writer)); err != nil {
 				t.Error(err)
 			}
 			_, _ = connection.WriterActive(stream.info.Key)
-		}()
+		})
 	}
 	workers.Wait()
 	count, checkin := connection.WriterActive(stream.info.Key)

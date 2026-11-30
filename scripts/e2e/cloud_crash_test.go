@@ -74,7 +74,7 @@ func TestCloudCrashCallbacksRejectFalseCompletionAndReplay(test *testing.T) {
 				for _, app := range []string{"flv", "ts"} {
 					cloud := fmt.Sprintf("%s/sample/1.%s", app, app)
 					uploads = append(uploads, objectstore.Upload{Key: cloud, ID: app + "-id"})
-					for index := 0; index < starts; index++ {
+					for index := range starts {
 						add(app, "publication", "OnPublish", "", float64(1000+index*500))
 						add(app, "initial", "OnRecord", "/"+cloud, float64(1010+index*500))
 						if index != 0 {

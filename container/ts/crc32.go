@@ -70,7 +70,7 @@ var crcTable = []uint32{
 func GenerateCrc32(src []byte) uint32 {
 	crc32 := uint32(0xFFFFFFFF)
 	l := len(src)
-	for i := 0; i < l; i++ {
+	for i := range l {
 		j := (byte(crc32>>24) ^ src[i]) & 0xff
 		crc32 = crc32<<8 ^ crcTable[j]
 	}

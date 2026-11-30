@@ -168,7 +168,7 @@ func (harness *harness) jointLifecycle() (result error) {
 			_ = peer.Close()
 		}
 	}()
-	for index := 0; index < 4; index++ {
+	for index := range 4 {
 		peer, err := harness.pendingRTMP(index%2 == 0)
 		if err != nil {
 			return err

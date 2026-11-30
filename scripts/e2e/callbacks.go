@@ -286,7 +286,7 @@ func (harness *harness) callbackMedia() error {
 		return err
 	}
 	var warnings []string
-	for _, line := range strings.Split(strings.TrimSpace(string(logBody)), "\n") {
+	for line := range strings.SplitSeq(strings.TrimSpace(string(logBody)), "\n") {
 		var event struct{ Level, Msg string }
 		if err := json.Unmarshal([]byte(line), &event); err != nil {
 			return err

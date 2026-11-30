@@ -115,7 +115,7 @@ func (harness *harness) originFault() (result error) {
 	}
 	control := startGroup("unaffected-control", controlPlayers)
 	coldPlayers := map[string]*process{}
-	for index := 0; index < 16; index++ {
+	for index := range 16 {
 		name := fmt.Sprintf("fault-cold-%02d-http-flv", index)
 		player, err := harness.originViewer(name, harness.origin+"/hfs/origin/sample.flv", 6)
 		if err != nil {
@@ -357,15 +357,13 @@ func (harness *harness) originFault() (result error) {
 func (harness *harness) rejectedOriginRequests(count int) error {
 	var workers sync.WaitGroup
 	failures := make(chan error, count)
-	for index := 0; index < count; index++ {
-		workers.Add(1)
-		go func() {
-			defer workers.Done()
+	for range count {
+		workers.Go(func() {
 			status, body, err := harness.fetch("/hfs/origin/sample.flv")
 			if err != nil || status != http.StatusOK || len(body) != 0 {
 				failures <- fmt.Errorf("failed origin response HTTP %d length=%d err=%v", status, len(body), err)
 			}
-		}()
+		})
 	}
 	workers.Wait()
 	close(failures)
@@ -415,7 +413,7 @@ func (harness *harness) pacedOriginPlayers(app, prefix string, seconds int) (map
 
 func validateOriginFaultLog(body string, edge bool) (map[string]int, error) {
 	counts := map[string]int{}
-	for _, line := range strings.Split(body, "\n") {
+	for line := range strings.SplitSeq(body, "\n") {
 		if strings.TrimSpace(line) == "" {
 			continue
 		}

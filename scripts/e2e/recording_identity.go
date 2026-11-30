@@ -58,7 +58,7 @@ func mediaCommand(ctx context.Context, program string, arguments ...string) ([]b
 
 func frameDigests(body []byte) ([]string, error) {
 	var hashes []string
-	for _, line := range strings.Split(string(body), "\n") {
+	for line := range strings.SplitSeq(string(body), "\n") {
 		if line == "" || strings.HasPrefix(line, "#") {
 			continue
 		}

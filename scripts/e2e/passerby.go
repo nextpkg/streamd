@@ -17,7 +17,7 @@ func validatePasserbyEvents(body string) (map[string]int, int, error) {
 	expected := map[string]int{"idle/sample": 1, "keep/fresh": 1, "stateful/sample": 1, "hls/sample": 1}
 	idle := map[string]int{}
 	warnings := 0
-	for _, line := range strings.Split(body, "\n") {
+	for line := range strings.SplitSeq(body, "\n") {
 		if strings.TrimSpace(line) == "" {
 			continue
 		}
@@ -183,12 +183,8 @@ func (harness *harness) passerbyMedia() (failure error) {
 		return err
 	}
 	allPlayers := map[string]*process{"hls-only": hlsPlayer, "hls-bootstrap": bootstrap}
-	for name, child := range control {
-		allPlayers[name] = child
-	}
-	for name, child := range stateful {
-		allPlayers[name] = child
-	}
+	maps.Copy(allPlayers, control)
+	maps.Copy(allPlayers, stateful)
 	watch := harness.watchPlayback(allPlayers)
 	defer func() { failure = errors.Join(failure, watch.finish(harness)) }()
 	retirements := map[string]any{}

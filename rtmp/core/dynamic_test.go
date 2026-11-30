@@ -227,26 +227,23 @@ func TestDynamicRelayConcurrentLifecycle(test *testing.T) {
 		clients = append(clients, client)
 		return client, nil
 	}
-	for cycle := 0; cycle < 12; cycle++ {
+	for cycle := range 12 {
 		var workers sync.WaitGroup
-		for caller := 0; caller < 12; caller++ {
-			workers.Add(1)
-			go func() {
-				defer workers.Done()
+		for range 12 {
+			workers.Go(func() {
 				if err := relay.Start(); err != nil {
 					test.Error(err)
 				}
 				_ = relay.IsDone()
 				_ = relay.Wait()
-			}()
+			})
 		}
 		workers.Wait()
 		if len(clients) != 2*(cycle+1) {
 			test.Fatalf("concurrent starts created %d clients", len(clients))
 		}
-		for caller := 0; caller < 12; caller++ {
-			workers.Add(1)
-			go func() { defer workers.Done(); relay.Stop() }()
+		for range 12 {
+			workers.Go(func() { relay.Stop() })
 		}
 		workers.Wait()
 		awaitRelaySignal(test, relay.Wait())
@@ -289,7 +286,7 @@ func TestDynamicRelayReadWriteFailuresClosePair(test *testing.T) {
 
 func TestDynamicRelayForwardsChunksAcrossRestart(test *testing.T) {
 	relay := NewDynamicRelay("pull", "push", time.Second)
-	for cycle := 0; cycle < 3; cycle++ {
+	for cycle := range 3 {
 		puller, pusher := newRelayTestClient(), newRelayTestClient()
 		forwarded := make(chan ChunkStream, 1)
 		var sent bool

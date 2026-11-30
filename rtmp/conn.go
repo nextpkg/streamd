@@ -70,7 +70,7 @@ func (connection *Conn) PublicationKeys() []string {
 func (c *Conn) StreamKeys() []string {
 	var keys []string
 
-	c.stream.Range(func(key, _ interface{}) bool {
+	c.stream.Range(func(key, _ any) bool {
 		keys = append(keys, key.(string))
 		return true
 	})
@@ -152,7 +152,7 @@ func (c *Conn) cleanSource() {
 		}
 
 		now := time.Now().Unix()
-		c.source.Range(func(key, value interface{}) bool {
+		c.source.Range(func(key, value any) bool {
 			item := value.(*sourceCache)
 
 			// 定期淘汰源站
@@ -178,7 +178,7 @@ func (c *Conn) cleanStream() {
 		case <-ticker.C:
 		}
 
-		c.stream.Range(func(key, value interface{}) bool {
+		c.stream.Range(func(key, value any) bool {
 			lock := c.keyLock(key.(string))
 			lock.Lock()
 			defer lock.Unlock()
@@ -373,13 +373,11 @@ func (c *Conn) close() {
 	})
 	wg := sync.WaitGroup{}
 
-	c.stream.Range(func(key, value interface{}) bool {
+	c.stream.Range(func(key, value any) bool {
 		s := value.(*Stream)
 
 		// terminate inactive publisher
-		wg.Add(1)
-		go func() {
-			defer wg.Done()
+		wg.Go(func() {
 			lock := c.keyLock(key.(string))
 			lock.Lock()
 			defer lock.Unlock()
@@ -391,7 +389,7 @@ func (c *Conn) close() {
 			if s.HasReader() {
 				<-s.dispatchDone
 			}
-		}()
+		})
 
 		c.stream.CompareAndDelete(key, s)
 		return true
@@ -420,7 +418,6 @@ func (c *Conn) StartRTMP(w ...EmbedWriter) (net.Listener, error) {
 	rtmpSrv := NewRtmpServer(c, w...)
 	c.servers = append(c.servers, rtmpSrv)
 	c.players = append([]EmbedWriter(nil), w...)
-	c.background.Add(1)
-	go func() { defer c.background.Done(); rtmpSrv.Serve(l) }()
+	c.background.Go(func() { rtmpSrv.Serve(l) })
 	return l, nil
 }

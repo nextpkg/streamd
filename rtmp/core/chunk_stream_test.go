@@ -70,7 +70,7 @@ func TestChunkRead(t *testing.T) {
 	rw = NewReadWriter(bytes.NewBuffer(data), 1024)
 	cs = &ChunkStream{}
 
-	for i := 0; i < 3; i++ {
+	for range 3 {
 		basicHeader, _ := rw.ReadUintBE(1)
 		cs.formatTmp = basicHeader >> 6
 		cs.csid = basicHeader & 0x3f

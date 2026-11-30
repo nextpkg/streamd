@@ -12,7 +12,7 @@ func TestSlabConfiguredBlockSizesAllocateSafely(test *testing.T) {
 			slab.Init(maximum/4, maximum)
 			first := slab.Get(maximum / 8)
 			first[0] = 0xa5
-			for repeat := 0; repeat < 20; repeat++ {
+			for repeat := range 20 {
 				block := slab.Get(maximum / 8)
 				block[0] = byte(repeat)
 			}

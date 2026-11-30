@@ -16,7 +16,7 @@ func completionCallbackFixture() ([]callbackObservation, []string, []string) {
 	for _, app := range []string{"flv", "ts"} {
 		cloud = append(cloud, app+"/sample/1720000000."+app)
 		files = append(files, app+"/sample/1720000020."+app)
-		for session := 0; session < 2; session++ {
+		for session := range 2 {
 			for _, event := range []string{"OnPublish", "OnPublishDone"} {
 				observations = append(observations, callbackObservation{Path: "/publication", Received: 1720000080000, Status: 200, Payload: map[string]any{"event": event, "key": app + "/sample", "occur": float64(1720000000000 + session*10000)}})
 			}

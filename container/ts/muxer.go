@@ -156,7 +156,7 @@ func (muxer *Muxer) Mux(p *packet.Packet, dts, pts int64, w io.Writer) error {
 			if hasAdaptation {
 				// 已有 PCR 自适应域，扩展 adaptation_field_length 并追加 0xff 填充字节
 				muxer.tsPacket[4] += remainBytes
-				for j := byte(0); j < remainBytes; j++ {
+				for j := range remainBytes {
 					muxer.tsPacket[i+j] = 0xff
 				}
 			} else {
@@ -172,12 +172,9 @@ func (muxer *Muxer) Mux(p *packet.Packet, dts, pts int64, w io.Writer) error {
 		if pesHeaderLen > 0 {
 
 			// ts中还可以用来承载的空间
-			remainToWrite := maxPayloadLen
-
-			// 计算出实际还需要的空间
-			if byte(pesHeaderLen) <= remainToWrite {
-				remainToWrite = byte(pesHeaderLen)
-			}
+			remainToWrite := min(
+				// 计算出实际还需要的空间
+				byte(pesHeaderLen), maxPayloadLen)
 
 			copy(muxer.tsPacket[i:], pes.PesHeader[headIndex:headIndex+int(remainToWrite)])
 

@@ -92,7 +92,7 @@ func (harness *harness) captureClockPlaylist(app string, seen map[string]bool) (
 	if err != nil {
 		return false, err
 	}
-	for _, line := range strings.Split(playlist, "\n") {
+	for line := range strings.SplitSeq(playlist, "\n") {
 		if line == "" || strings.HasPrefix(line, "#") || seen[line] {
 			continue
 		}
@@ -215,7 +215,7 @@ func (harness *harness) fragmentClock() error {
 	if err != nil {
 		return err
 	}
-	for _, line := range strings.Split(string(body), "\n") {
+	for line := range strings.SplitSeq(string(body), "\n") {
 		if line == "" {
 			continue
 		}

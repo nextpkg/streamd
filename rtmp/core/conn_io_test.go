@@ -160,13 +160,11 @@ func TestReader_Read(t *testing.T) {
 	data := buf[:n]
 
 	wg := sync.WaitGroup{}
-	wg.Add(1)
-	go func() {
-		defer wg.Done()
+	wg.Go(func() {
 		n, err = o.Write(data)
 		at.Nil(err)
 		at.Equal(233, n)
-	}()
+	})
 
 	r := NewReader(server)
 	p := &packet.Packet{}

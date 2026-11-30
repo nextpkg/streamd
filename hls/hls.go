@@ -48,7 +48,7 @@ func (s *Server) Close() {
 	}
 	var streams []*core.Funnel
 	logging.Debug("hls server is closing")
-	s.conn.Range(func(key, value interface{}) bool {
+	s.conn.Range(func(key, value any) bool {
 		s.conn.Delete(key)
 
 		streams = append(streams, value.(*core.Funnel))

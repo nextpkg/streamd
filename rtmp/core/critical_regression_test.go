@@ -56,23 +56,23 @@ func TestDeleteStreamMsgShortAndValidArgs(t *testing.T) {
 
 	// 2 and 3 element commands must not panic on cmd[4:].
 	require.NotPanics(t, func() {
-		err := server.deleteStreamMsg([]interface{}{DeleteStream, float64(0)})
+		err := server.deleteStreamMsg([]any{DeleteStream, float64(0)})
 		require.NoError(t, err)
 	})
 	server.streamID = 7
 	require.NotPanics(t, func() {
-		err := server.deleteStreamMsg([]interface{}{DeleteStream, float64(0), nil})
+		err := server.deleteStreamMsg([]any{DeleteStream, float64(0), nil})
 		require.NoError(t, err)
 	})
 
 	// Invalid stream ID in 4-element command must be rejected by handleDeleteStream.
 	server.streamID = 7
-	err := server.deleteStreamMsg([]interface{}{DeleteStream, float64(0), nil, float64(99)})
+	err := server.deleteStreamMsg([]any{DeleteStream, float64(0), nil, float64(99)})
 	require.Error(t, err)
 	require.Equal(t, uint32(7), server.streamID)
 
 	// Valid 4-element command succeeds and clears streamID.
-	err = server.deleteStreamMsg([]interface{}{DeleteStream, float64(0), nil, float64(7)})
+	err = server.deleteStreamMsg([]any{DeleteStream, float64(0), nil, float64(7)})
 	require.NoError(t, err)
 	require.Equal(t, uint32(0), server.streamID)
 	require.Equal(t, DeleteStream, server.method)
@@ -86,9 +86,9 @@ func (n *noopTerminal) Write(*packet.Packet) error { return nil }
 func (n *noopTerminal) Name() string               { return "noop" }
 
 func TestFunnelAbortConcurrentNoDeadlock(t *testing.T) {
-	for i := 0; i < 100; i++ {
+	for i := range 100 {
 		f := NewFunnel(&noopTerminal{Universal: NewUniversal(&base.Info{App: "live", Instance: "test"})})
-		for j := 0; j < 8; j++ {
+		for range 8 {
 			_ = f.Write(&packet.Packet{Type: packet.PktVideo})
 		}
 

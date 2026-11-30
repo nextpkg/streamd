@@ -77,7 +77,7 @@ func TestOriginProxyShutdownCancelsBlockedConnections(test *testing.T) {
 			_ = connection.Close()
 		}
 	}()
-	for count := 0; count < 4; count++ {
+	for range 4 {
 		connection, err := net.DialTimeout("tcp", proxy.listener.Addr().String(), time.Second)
 		if err != nil {
 			test.Fatal(err)

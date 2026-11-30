@@ -59,7 +59,7 @@ func TestSaturatedViewerRetiresWithoutBlockingHealthyViewer(test *testing.T) {
 	case <-time.After(time.Second):
 		test.Fatal("slow terminal never started")
 	}
-	for index := 0; index < 4097; index++ {
+	for range 4097 {
 		stream.dispatch(frame)
 	}
 	if healthy.packets != 4098 || stream.client.count.Load() != 1 || len(stream.Writer()) != 1 {

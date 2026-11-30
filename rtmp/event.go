@@ -23,7 +23,7 @@ func fireEvent(name, url, key string) eventFunc {
 	}
 
 	return func() {
-		data, err := json.Marshal(map[string]interface{}{
+		data, err := json.Marshal(map[string]any{
 			"event": name,
 			"key":   key,
 			"occur": time.Now().UnixNano() / int64(time.Millisecond),

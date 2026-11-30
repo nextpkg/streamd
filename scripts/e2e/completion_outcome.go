@@ -221,7 +221,7 @@ func (harness *harness) completionOutcome() (result error) {
 		return fmt.Errorf("completion outcome evidence: %v proxy=%v", err, failures)
 	}
 	for _, key := range keys {
-		for attempt := 0; attempt < 2; attempt++ {
+		for range 2 {
 			_, err := probe.NewMultipartUpload(harness.ctx, key, true)
 			if err == nil || !strings.Contains(err.Error(), "missing multipart upload") {
 				return fmt.Errorf("orphan checkpoint allowed unsafe reopen: %v", err)
